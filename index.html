@@ -19,6 +19,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1a73e8;outline-offset:2px}
 button:disabled{cursor:default}
+section{display:flex;flex-direction:column;gap:14px}
 [hidden]{display:none!important}
 .top{display:flex;align-items:center;gap:10px;min-height:48px}
 .top img{height:34px;width:auto}
@@ -123,6 +124,77 @@ input,select,textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;b
 .spin{width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .7s linear infinite;flex:none;margin-top:2px}
 @keyframes r{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ===== 視覺層 v2：Apple 風格 ===== */
+:root{--bg:#f2f2f7;--card:#fff;--ink:#1d1d1f;--mute:#86868b;--line:rgba(60,60,67,.12);--soft:#f2f2f7;--acc:#ffd23f;--blue:#007aff;--bad:#ff3b30;--badbg:#ffeceb;--ok:#248a3d;--okbg:#e8f7ec;--sh:0 1px 3px rgba(0,0,0,.04)}
+html,body{background:var(--bg)}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+main{gap:18px;padding-left:16px;padding-right:16px}
+section{gap:18px}
+h1,.head h2,.clockcard .time,.stats b{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang TC","Noto Sans TC",sans-serif}
+.top{position:sticky;top:0;z-index:5;margin:0 -16px;padding:6px 16px;background:rgba(242,242,247,.8);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+.top img{height:28px}
+.top .t b{font-size:15px;font-weight:600;letter-spacing:0}
+.top .t span{font-size:12px}
+.ghost{color:var(--blue);font-size:16px;padding:0 6px;border-radius:10px}
+.ghost:hover{background:transparent;opacity:.7}
+.head{margin-left:-6px}
+h1{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.head h2{font-size:22px;font-weight:700;letter-spacing:-.01em}
+#hello{margin:4px 4px 0}
+/* 登入 */
+.hero{margin-top:9vh;gap:8px}
+.hero img{height:76px;margin-bottom:10px}
+.hero h1{font-size:24px;font-weight:600}
+.pin{gap:18px;margin:26px 0 18px}
+.pin span{width:13px;height:13px;border:1.5px solid var(--ink);opacity:.35}
+.pin span.f{opacity:1}
+.pad{gap:16px 0;max-width:300px}
+.pad button{width:76px;height:76px;background:rgba(120,120,128,.12);font-size:30px;font-weight:400}
+.pad button:active{background:rgba(120,120,128,.28)}
+/* 首頁 */
+.clockcard{background:var(--card);color:var(--ink);border-radius:22px;padding:20px 20px 22px;box-shadow:var(--sh)}
+.clockcard .row{color:var(--mute);font-size:15px}
+.clockcard .time{font-size:64px;font-weight:600;letter-spacing:-.03em;margin-top:2px}
+.chip{background:var(--okbg);color:var(--ok);font-weight:500}
+.sched{background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:var(--sh)}
+.big{gap:12px}
+.big button{height:120px;border-radius:22px;font-size:19px;font-weight:600;gap:10px}
+.big svg.i{width:30px;height:30px;stroke-width:2}
+.in{background:var(--ink);color:#fff}
+.out{background:var(--acc);color:var(--ink)}
+.big button:disabled{background:var(--card);color:#c7c7cc;box-shadow:var(--sh)}
+.big button:active:not(:disabled){transform:scale(.97);transition:transform .1s}
+.menu,.card{background:var(--card);border:0;border-radius:16px;box-shadow:var(--sh)}
+.menu button{border-top:0;position:relative;min-height:60px;padding:10px 16px}
+.menu button+button::before{content:"";position:absolute;top:0;left:70px;right:0;height:.5px;background:rgba(60,60,67,.29)}
+.menu .lbl{font-size:17px}
+.menu .lbl small{font-size:13px}
+.ico{width:38px;height:38px;border-radius:10px;background:#e5e5ea}
+.ico.y{background:var(--acc)}
+.chev{color:#c7c7cc;width:18px;height:18px}
+.pill{background:var(--card)}
+/* 詳細 */
+.stats div{background:var(--card);border-radius:16px;padding:14px 8px;box-shadow:var(--sh)}
+.stats b{font-size:26px;font-weight:600}
+.card{padding:4px 16px}
+.card h3{font-size:13px;font-weight:400;color:var(--mute);text-transform:uppercase;margin:12px 0 2px}
+.list li{border-top:.5px solid rgba(60,60,67,.29)}
+.tag{border-radius:6px;padding:2px 8px}
+.month b{font-size:17px;font-weight:600}
+/* 表單 */
+label{font-size:13px;margin:16px 4px 6px}
+input,select,textarea{border:0;border-radius:12px;background:var(--card);box-shadow:var(--sh)}
+.primary{border-radius:14px;min-height:50px;font-weight:600;font-size:17px}
+.seg2{background:rgba(118,118,128,.12);padding:2px;border-radius:10px;gap:2px}
+.seg2 button{border:0;border-radius:8px;min-height:36px;font-size:15px}
+.seg2 button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+.classes button{border:0;background:var(--card);box-shadow:var(--sh);min-height:36px;font-size:15px}
+/* 點名 */
+.tri button{background:var(--soft);border-radius:10px;min-height:40px}
+.tri button[aria-pressed=true][data-s="出席"]{background:var(--ink)}
+.bar{background:linear-gradient(rgba(242,242,247,0),var(--bg) 35%)}
+.msg{border-radius:16px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.banner{border-radius:14px}
 </style>
 </head>
 <body>
