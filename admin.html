@@ -284,6 +284,9 @@ a.row{color:inherit;text-decoration:none}
 .seg button{flex:1;min-height:32px;border-radius:8px;font-size:14px}
 .seg button[aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12)}
 .off{opacity:.45}
+.top #reload.busy svg{animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+
 .search{display:flex;align-items:center;gap:8px;background:rgba(118,118,128,.12);border-radius:10px;padding:0 10px;min-height:38px}
 .search svg.i{width:17px;height:17px;color:var(--mute);flex:none}
 .search input{border:0;background:transparent;box-shadow:none;padding:8px 0;font-size:16px;flex:1;min-width:0;-webkit-appearance:none;appearance:none;outline:none}
@@ -419,7 +422,14 @@ const hmm = m => Math.floor(m / 60) + ' 小時' + (m % 60 ? ' ' + (m % 60) + ' �
 const money = n => Number(n || 0).toLocaleString('zh-TW');
 let token = store.get('yx_adm') || '', D = null, tab = 'sched', schedMode = 'cal', ym = '', selDay = '';
 
+let inflight = 0;
+function busyMark(){ const r = $('reload'); if (r) r.classList.toggle('busy', inflight > 0); }
 function call(fn, ...args){
+  if (fn === 'adminLogin') return call1(fn, ...args);
+  inflight++; busyMark();
+  return call1(fn, ...args).finally(() => { inflight--; busyMark(); });
+}
+function call1(fn, ...args){
   if (window.google && google.script && google.script.run) {
     return new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => no(clean(e)))[fn](...args));
   }
@@ -436,17 +446,44 @@ function say(text, kind, wait){
   if (!wait) msgT = setTimeout(() => m.className = 'msg', kind === 'err' ? 6000 : 3500);
 }
 function hush(){ $('msg').className = 'msg'; }
+// 送出就先改畫面，右上角轉圈代表還在上傳；一筆一筆依序送，全部送完才用後台回來的資料校正
+let runChain = Promise.resolve(), runN = 0;
+function optimistic(fn, a){
+  if (!D) return;
+  const key = { week: 'week', temp: 'temp', class: 'classes', stu: 'students' };
+  if (fn === 'adminSetDay') {
+    const ds = a[0];
+    a[1].forEach(x => {
+      D.temp = D.temp.filter(r => !(r.v[0] === ds && r.v[1] === x.name));
+      if (x.clear) return;
+      if (!x.shifts.length) D.temp.push({ row: -1, v: [ds, x.name, '', '', ''] });
+      x.shifts.forEach(t => D.temp.push({ row: -1, v: [ds, x.name, t.start, t.end, t.note || ''] }));
+    });
+  } else if (fn === 'adminSave' && key[a[0]] && a[0] !== 'stu') {
+    const L = D[key[a[0]]], r = a[1] && L.find(x => x.row === a[1]);
+    if (r) r.v = a[2].slice(); else L.push({ row: -1, v: a[2].slice() });
+  } else if (fn === 'adminDelete' && key[a[0]]) {
+    D[key[a[0]]] = D[key[a[0]]].filter(x => x.row !== a[1]);
+  }
+}
 async function run(fn, ...args){
-  say('處理中', 'info', true);
+  try { optimistic(fn, args); drawKeepScroll(); } catch (e) {}
+  runN++;
+  const p = runChain.then(() => call(fn, token, ...args));
+  runChain = p.catch(() => {});
   try {
-    const d = await call(fn, token, ...args);
-    D = d; ym = d.ym; draw();
+    const d = await p; runN--;
+    if (!runN) { D = d; ym = d.ym; drawKeepScroll(); }
     d.message ? say(d.message, 'ok') : hush();
     return d;
   } catch (e) {
+    runN--;
     const t = clean(e);
-    if (/登入已過期/.test(t)) { if (await relogin()) return run(fn, ...args); logout(); }
-    say(t, 'err'); throw e;
+    if (/登入已過期/.test(t) && await relogin()) return run(fn, ...args);
+    if (/登入已過期/.test(t)) logout();
+    say(t + '（這筆沒存到，畫面已還原）', 'err');
+    call('adminData', token, ym).then(x => { if (!runN) { D = x; ym = x.ym; drawKeepScroll(); } }).catch(() => {});
+    throw e;
   }
 }
 function logout(manual){ token = ''; store.del('yx_adm'); if (manual === true) store.del('yx_admk'); D = null; $('vMain').hidden = true; $('vLogin').hidden = false; }
@@ -478,7 +515,7 @@ async function load(){
     logout(); if (!/登入已過期/.test(t)) say(t, 'err'); }
 }
 $('logout').onclick = () => logout(true);
-$('reload').onclick = () => { say('重新整理', 'info', true); load(); };
+$('reload').onclick = () => { if (runN) return say('還在上傳，等轉圈停了再重新整理', 'info'); load(); };
 $('testBack').onclick = () => run('adminLocation', 'studio');
 
 /* ---------- 畫面 ---------- */
@@ -764,15 +801,17 @@ async function openStu(name, key){
   catch (e) { say(clean(e), 'err'); }
 }
 async function stuAct(action, p, after){
-  say('處理中', 'info', true);
+  runN++;
+  const q = runChain.then(() => call('adminStu', token, action, Object.assign({ term: stuTerm }, p)));
+  runChain = q.catch(() => {});
   try {
-    const d = await call('adminStu', token, action, Object.assign({ term: stuTerm }, p));
+    const d = await q; runN--;
     if (stuName === p.name) stuD = d;
     say(d.message, 'ok'); draw();
     call('adminData', token, ym).then(x => { D = x; ym = x.ym; payCur = null; drawKeepScroll(); }).catch(() => {});
     if (after) after(d);
     return d;
-  } catch (e) { say(clean(e), 'err'); throw e; }
+  } catch (e) { runN--; say(clean(e) + '（這筆沒存到）', 'err'); if (stuName) openStu(stuName); throw e; }
 }
 // 點一堂課：點名狀態、請假、補課
 function lessonActions(name, l, onDone){
@@ -792,9 +831,11 @@ function lessonActions(name, l, onDone){
     const a = b.dataset.la;
     try {
       if (a === 'mk') { bg.querySelector('[data-x]').click(); return makeupPicker(name, l.date, l.cls, onDone); }
+      bg.querySelector('[data-x]').click();
+      if (a !== 'mkx') { l.status = a === 'clear' ? (future ? '未上' : '未點名') : a; l.sub = ''; l.kind = a === '缺席' ? 'bad' : a === 'clear' ? (future ? '' : 'bad') : 'ok'; drawKeepScroll(); }
       if (a === 'mkx') await stuAct('cancelMakeup', { name, row: l.makeupRow });
       else await stuAct('mark', { name, date: l.date, cls: l.cls, status: a === 'clear' ? '' : a });
-      bg.querySelector('[data-x]').click(); if (onDone) onDone();
+      if (onDone) onDone();
     } catch (err) {}
   });
 }
@@ -845,7 +886,7 @@ async function sessionPreview(name, leaveDate, leaveCls, date, cls, onDone){
   const bg = openSheet(cls + ' ' + md(date), body + '<button class="primary" type="button" data-join style="margin-top:14px">把 ' + esc(name) + ' 排進這堂補課</button>' +
     (Array.isArray(D.stuHead) ? '<button class="ghostbtn" type="button" data-alt>改成另開補課時段</button>' : ''), null);
   bg.addEventListener('click', async e => {
-    if (e.target.closest('[data-join]')) { try { await stuAct('makeup', { name, leaveDate, leaveCls, date, cls }); bg.querySelector('[data-x]').click(); if (onDone) onDone(); } catch (err) {} }
+    if (e.target.closest('[data-join]')) { bg.querySelector('[data-x]').click(); try { await stuAct('makeup', { name, leaveDate, leaveCls, date, cls }); if (onDone) onDone(); } catch (err) {} }
     if (e.target.closest('[data-alt]')) { bg.querySelector('[data-x]').click(); setTimeout(() => customMakeup(name, leaveDate, leaveCls, onDone, date), 220); }
   });
 }
@@ -941,7 +982,7 @@ async function payPump(){
   // 學生頁的剩餘堂數跟著更新（背景）
   call('adminData', token, ym).then(d => { D = d; if (tab !== 'pay') drawKeep(); }).catch(() => {});
 }
-window.addEventListener('beforeunload', e => { if (payQ.length) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (payQ.length || runN || inflight) { e.preventDefault(); e.returnValue = ''; } });
 function drawKeepScroll(){ const y = window.scrollY; draw(); window.scrollTo(0, y); }
 function panePay(){
   if (!payD) { loadPays(termKey(D.today)); return '<div class="group"><div class="row empty">載入中</div></div>'; }
@@ -1074,10 +1115,15 @@ function openSheet(title, body, onSave, onDel){
   document.body.appendChild(bg);
   requestAnimationFrame(() => bg.classList.add('on'));
   const close = () => { bg.classList.remove('on'); setTimeout(() => bg.remove(), 200); };
+  // 欄位沒填好會馬上被擋下，表單留著；其他情況直接關掉，資料在背景上傳
+  const quick = fn => {
+    let bad = false; const p = Promise.resolve().then(fn); p.catch(() => { bad = true; });
+    setTimeout(() => { if (!bad) close(); }, 30);
+  };
   bg.addEventListener('click', async e => {
     if (e.target === bg || e.target.closest('[data-x]')) return close();
-    if (e.target.closest('[data-ok]')) { try { await onSave(bg); close(); } catch (err) {} }
-    if (e.target.closest('[data-del]')) { if (!confirm(onDel[1])) return; try { await onDel[2](); close(); } catch (err) {} }
+    if (e.target.closest('[data-ok]')) return quick(() => onSave(bg));
+    if (e.target.closest('[data-del]')) { if (!confirm(onDel[1])) return; return quick(() => onDel[2]()); }
   });
   const f = bg.querySelector('input,select'); if (f && matchMedia('(min-width:700px)').matches) f.focus();
   return bg;
