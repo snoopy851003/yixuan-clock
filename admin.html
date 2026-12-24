@@ -1288,7 +1288,8 @@ function paneStuDetail(){
   h += '<div class="stats"><div><b>' + nDone + '</b><span>這期已上</span></div><div><b>' + nUp + '</b><span>還沒上</span></div><div><b style="color:' + (nPend ? 'var(--bad)' : 'inherit') + '">' + nPend + '</b><span>請假待補</span></div></div>';
   h += '<div class="group"><button class="row" type="button" data-paysheet="' + esc(s.name) + '"><span class="main">本期 ' + b.lessons + ' 堂・$' + money(b.amount) + '<small>' + md(t.start) + '～' + md(t.end) + (b.paid ? '・' + (b.date ? md(b.date) + ' 繳費' : '已繳') : '') + '</small></span>' +
     '<span class="tag ' + (b.paid ? 'ok' : 'bad') + '">' + (b.paid ? '已繳費' : '未繳費') + '</span><svg class="i chev"><use href="#i-next"/></svg></button></div>';
-  h += '<div class="sub"><h3>本期課表（' + L.length + ' 堂）</h3></div>';
+  const nMk = L.filter(l => l.makeup).length;
+  h += '<div class="sub"><h3>本期課表（' + (L.length - nMk) + ' 堂' + (nMk ? '＋補課 ' + nMk + ' 堂' : '') + '）</h3></div>';
   if (L.length) {
     h += LEGEND + stuCal(s);
     // 月曆下面是逐堂紀錄：點過名、請過假、排了補課的每一堂都列出來（還沒上的看月曆）
