@@ -266,7 +266,12 @@ button.row:active{background:#e5e5ea}
 .phead .save{font-weight:600}
 .form{background:var(--card);border-radius:12px;overflow:hidden;box-shadow:var(--sh)}
 .form .f{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:48px;position:relative}
-.form .f+.f::before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:rgba(60,60,67,.29)}
+.form .f+.f::before{content:"";position:absolute;top:0;left:16px;right:16px;height:.5px;background:rgba(60,60,67,.29)}
+.form .f input:focus,.form .f select:focus,.form .f input:focus-visible,.form .f select:focus-visible{outline:none;box-shadow:none}
+.form .f:focus-within span{color:var(--blue)}
+.form .f input,.form .f select{min-width:0}
+.fl:empty{margin:10px 0 0}
+a.row{color:inherit;text-decoration:none}
 .form .f span{flex:none;width:6.5em;font-size:16px}
 .form .f input,.form .f select{border:0;box-shadow:none;background:transparent;padding:12px 0;text-align:right;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none}
 .form .f input::placeholder{color:#c7c7cc}
@@ -335,6 +340,7 @@ button.row:active{background:#e5e5ea}
   <symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 17l-5-5 5-5"/><path d="M5 12h11a4 4 0 0 1 4 4v3"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
   <symbol id="i-sync" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></symbol>
 </svg>
@@ -623,7 +629,7 @@ function paneStu(){
     h += '<div class="group"><div class="dayhead"><b>' + esc(slotLabel(k) || k) + '</b><span>' + (c ? esc(c.v[2]) + '–' + esc(c.v[3]) + '・' : '') + on + ' 位</span></div>';
     h += list.sort((a, b) => (a.v[5] === '否') - (b.v[5] === '否') || a.v[0].localeCompare(b.v[0])).map(s => {
       const off = s.v[5] === '否', low = !off && s.v[4] <= D.lowLeft;
-      return '<button class="row' + (off ? ' off' : '') + '" type="button" data-stu="' + esc(s.v[0]) + '"><span class="main">' + esc(s.v[0]) + '<small>' + (off ? '已停用' : '已上 ' + s.v[3] + ' 堂') + (s.v[6] ? '　' + esc(s.v[6]) : '') + '</small></span>' +
+      return '<button class="row' + (off ? ' off' : '') + '" type="button" data-stu="' + esc(s.v[0]) + '"><span class="main">' + esc(s.v[0]) + '<small>' + (off ? '已停用' : '已上 ' + s.v[3] + ' 堂') + (s.ex && s.ex['家長姓名'] ? '　家長 ' + esc(s.ex['家長姓名']) : s.v[6] ? '　' + esc(s.v[6]) : '') + '</small></span>' +
         '<span class="tag ' + (low ? 'bad' : '') + '">剩 ' + s.v[4] + ' 堂</span><svg class="i chev"><use href="#i-next"/></svg></button>';
     }).join('') + '</div>';
   });
@@ -637,7 +643,8 @@ function paneStu(){
 function paneStuDetail(){
   const s = stuD, t = s.term, b = s.bill;
   let h = '<div class="head"><button class="ghost" type="button" data-stuback aria-label="返回">' + ICON('back') + '</button><h2>' + esc(s.name) + '</h2><button class="add" type="button" data-stuedit>編輯資料</button></div>';
-  h += '<div class="hint" style="margin:-10px 4px 0">' + esc(s.slotLabel || '還沒設固定時段') + (s.contact ? '・' + esc(s.contact) : '') + (s.on ? '' : '・已停用') + '</div>';
+  const rec = D.students.find(x => x.v[0] === s.name);
+  h += '<div class="hint" style="margin:-10px 4px 0">' + esc(s.slotLabel ? '目前上課時段：' + s.slotLabel : '還沒設上課時段') + (s.on ? '' : '・已停用') + (Array.isArray(D.stuHead) || !s.contact ? '' : '・' + esc(s.contact)) + '</div>';
   h += '<div class="stats"><div><b>' + s.used + '</b><span>已上（累計）</span></div><div><b>' + s.paid + '</b><span>已繳堂數</span></div><div><b style="color:' + (s.left <= D.lowLeft ? 'var(--bad)' : 'inherit') + '">' + s.left + '</b><span>剩餘</span></div></div>';
   h += '<div class="month"><button class="ghost" type="button" data-sterm="-1" aria-label="上一期">' + ICON('back') + '</button><b>' + esc(t.label) + '</b><button class="ghost" type="button" data-sterm="1" aria-label="下一期">' + ICON('next') + '</button></div>';
   h += '<div class="group"><button class="row" type="button" data-paysheet="' + esc(s.name) + '"><span class="main">本期 ' + b.lessons + ' 堂・$' + money(b.amount) + '<small>' + md(t.start) + '～' + md(t.end) + (b.paid ? '・' + (b.date ? md(b.date) + ' 繳費' : '已繳') : '') + '</small></span>' +
@@ -647,6 +654,7 @@ function paneStuDetail(){
       (l.makeup ? ' <span class="tag warn">補課</span>' : '') + '<small>' + esc(l.time || '') + (l.date === D.today ? '・今天' : '') + '</small></span>' + STATE_TAG(l) + '<svg class="i chev"><use href="#i-next"/></svg></button>').join('')
     : '<div class="row empty">這一期沒有排到課</div>';
   h += '</div><div class="group"><button class="row" type="button" data-slot><span class="main">換時段<small>從某一天起改上別的時段，之前的紀錄不動</small></span><svg class="i chev"><use href="#i-next"/></svg></button></div>';
+  if (Array.isArray(D.stuHead)) h += parentBlock(rec);
   if (s.changes.length) h += '<div class="sub"><h3>時段異動紀錄</h3></div><div class="group">' + s.changes.map(c => '<div class="row"><span class="main">' + md(c.date) + ' 起<small>' + esc(c.from || '（未設定）') + ' → ' + esc(c.to || '（不固定）') + '</small></span></div>').join('') + '</div>';
   return h;
 }
@@ -716,11 +724,11 @@ async function makeupPicker(name, leaveDate, leaveCls, onDone){
 function slotSheet(){
   const s = stuD, cur = (s.slot || '').split(/[、,，]+/).filter(Boolean);
   let pick = cur.slice();
-  const body = '<div class="fl">新的固定時段（可以選兩個）</div><div class="chips" id="slotChips">' + slotOpts().map(o => '<button type="button" data-v="' + esc(o) + '" aria-pressed="' + (pick.indexOf(o) >= 0) + '">' + esc(slotLabel(o)) + ' ' + esc(clsTime(o.split('｜')[0], nextOf(o.split('｜')[1]))) + '</button>').join('') + '</div>' +
+  const body = '<div class="fl">新的上課時段（可以選兩個）</div><div class="chips" id="slotChips">' + slotOpts().map(o => '<button type="button" data-v="' + esc(o) + '" aria-pressed="' + (pick.indexOf(o) >= 0) + '">' + esc(slotLabel(o)) + ' ' + esc(clsTime(o.split('｜')[0], nextOf(o.split('｜')[1]))) + '</button>').join('') + '</div>' +
     '<div class="fl">從哪天開始</div><div class="form"><label class="f"><span>生效日</span><input type="date" id="slotDate" value="' + D.today + '"></label><label class="f"><span>原因</span><input type="text" id="slotNote" placeholder="例：週五要補習"></label></div>' +
     '<div class="hint">生效日以前的課和點名紀錄都不動；之後的課表、點名名單和這期的應繳堂數會跟著改。</div>';
   const bg = openSheet('換時段・' + s.name, body, async b => {
-    if (!pick.length && !confirm('沒有選時段，之後就沒有固定課。確定？')) throw 0;
+    if (!pick.length && !confirm('沒有選時段，之後就不會自動排課。確定？')) throw 0;
     await stuAct('slot', { name: s.name, slot: pick.join('、'), date: b.querySelector('#slotDate').value, note: b.querySelector('#slotNote').value.trim() });
   });
   bg.addEventListener('click', e => { const b = e.target.closest('#slotChips button'); if (!b) return;
@@ -852,9 +860,22 @@ const FORMS = {
            hint: '這個人這天的固定班會被這筆取代。要排他這天不上（請假），上下班時間都留空。同一天上兩段班就新增兩筆，遲到會各自對各自的班算。' },
   class: { title: '班級', fields: [['班級名稱', 'text', '例：兒童美術班'], ['星期', 'sel', () => [''].concat(WD)], ['開始', 'tsel'], ['結束', 'tsel'], ['備註', 'text', '']],
            hint: '助教點名時，系統會依今天星期幾自動選班。' },
-  stu:   { title: '學生', fields: [['姓名', 'text', ''], ['班級', 'sel', () => D.classes.map(c => c.v[0]).filter((v, i, a) => v && a.indexOf(v) === i)], null, null, null, ['狀態', 'sel', () => ['是', '否'], { 是: '上課中', 否: '停用' }], ['家長聯絡', 'text', '電話或 LINE'], ['備註', 'text', ''], ['固定時段', 'sel', () => [''].concat(slotOpts()), null, slotLabel], ['第一堂', 'date']],
-           hint: '固定時段選了，點名名單和每期堂數就會自動排。中途換時段請到學生頁按「換時段」，才會留下紀錄。第一堂＝這期從哪天開始算錢。' }
+  stu:   { title: '學生', fields: [['姓名', 'text', ''], ['班級', 'sel', () => D.classes.map(c => c.v[0]).filter((v, i, a) => v && a.indexOf(v) === i)], null, null, null, ['狀態', 'sel', () => ['是', '否'], { 是: '上課中', 否: '停用' }], ['其他聯絡', 'text', ''], ['備註', 'text', ''], ['目前上課時段', 'sel', () => [''].concat(slotOpts()), null, slotLabel], ['第一堂', 'date']],
+           groups: [[0, 1, 8, 9, 5], 'PARENT', [7, 6]],
+           hint: '選了目前上課時段，點名名單和每期堂數就會自動排。之後要換時段，到學生頁按「換時段」，才會留下紀錄。第一堂＝這期從哪天開始算錢。家長資料只在後台看得到。' }
 };
+const PARENT = [['家長姓名', '姓名', 'text', '例：王小姐'], ['家長電話', '電話', 'tel', '0912 345 678'], ['住家地址', '住址', 'text', ''], ['家長LINE ID', 'LINE ID', 'text', '']];
+function parentBlock(rec){
+  if (!rec || !rec.ex) return '';
+  const e = rec.ex, tel = String(e['家長電話'] || '').replace(/[^\d+]/g, '');
+  const rows = [];
+  if (e['家長姓名']) rows.push('<div class="row"><span class="main">' + esc(e['家長姓名']) + '<small>家長</small></span></div>');
+  if (e['家長電話']) rows.push('<a class="row" href="tel:' + esc(tel) + '"><span class="main">' + esc(e['家長電話']) + '<small>電話</small></span><span class="add">' + ICON('phone') + '撥打</span></a>');
+  if (e['家長LINE ID']) rows.push('<button class="row" type="button" data-copy="' + esc(e['家長LINE ID']) + '"><span class="main">' + esc(e['家長LINE ID']) + '<small>LINE ID</small></span><span class="add">複製</span></button>');
+  if (e['住家地址']) rows.push('<a class="row" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(e['住家地址']) + '"><span class="main">' + esc(e['住家地址']) + '<small>住址</small></span><svg class="i chev"><use href="#i-next"/></svg></a>');
+  if (rec.v[6]) rows.push('<div class="row"><span class="main">' + esc(rec.v[6]) + '<small>其他聯絡</small></span></div>');
+  return '<div class="sub"><h3>家長聯絡資料</h3></div><div class="group">' + (rows.length ? rows.join('') : '<button class="row" type="button" data-stuedit><span class="main" style="color:var(--blue)">還沒填，點這裡補上</span></button>') + '</div>';
+}
 function openSheet(title, body, onSave, onDel){
   const bg = document.createElement('div');
   bg.className = 'sheetbg';
@@ -874,11 +895,23 @@ function openSheet(title, body, onSave, onDel){
 function editRec(kind, row, preset){
   const F = FORMS[kind], rec = row ? D[{ week: 'week', temp: 'temp', class: 'classes', stu: 'students' }[kind]].find(x => x.row === row) : null;
   const v = rec ? rec.v.slice() : (preset || []);
+  const ex = Object.assign({}, rec && rec.ex), hasEx = kind === 'stu' && Array.isArray(D.stuHead);
   let body = '<div class="form">';
-  F.fields.forEach((fd, i) => {
+  const groups = F.groups && hasEx ? F.groups : [F.fields.map((x, i) => i)];
+  groups.forEach((g, gi) => {
+    if (gi) body += '</div>';
+    if (g === 'PARENT') {
+      body += '<div class="fl">家長聯絡資料</div><div class="form">' + PARENT.map(([k, lb, type, ph]) => '<label class="f"><span>' + lb + '</span><input data-ex="' + esc(k) + '" type="' + type + '"' + (type === 'tel' ? ' inputmode="tel" autocomplete="off"' : '') + ' value="' + esc(ex[k] || '') + '" placeholder="' + esc(ph) + '"></label>').join('');
+      return;
+    }
+    if (gi) body += '<div class="fl">' + (kind === 'stu' ? '其他' : '') + '</div><div class="form">';
+    g.forEach(i => {
+    const fd = F.fields[i];
     if (!fd) return;
     const [lb, type, opt, map] = fd, val = v[i] == null ? '' : v[i];
-    body += '<label class="f"><span>' + lb + '</span>';
+    if (hasEx && i === 6 && !val) return;
+    const lb2 = kind === 'stu' && i === 6 && !hasEx ? '家長聯絡' : lb;
+    body += '<label class="f"><span>' + lb2 + '</span>';
     if (type === 'sel') {
       const ops = opt(); if (val && ops.indexOf(val) < 0) ops.push(val);
       body += '<select data-i="' + i + '">' + (val ? '' : '<option value="" disabled selected>請選擇</option>') + ops.map(o => '<option value="' + esc(o) + '"' + (o === val ? ' selected' : '') + '>' + esc(map ? map[o] : fd[4] ? (fd[4](o) || '不固定') : (o || '不固定')) + '</option>').join('') + '</select>';
@@ -886,13 +919,16 @@ function editRec(kind, row, preset){
     else if (type === 'num') body += '<input data-i="' + i + '" type="number" inputmode="numeric" min="0" value="' + esc(val) + '" placeholder="0">';
     else body += '<input data-i="' + i + '" type="' + type + '" value="' + esc(val) + '"' + (opt ? ' placeholder="' + esc(opt) + '"' : '') + '>';
     body += '</label>';
+    });
   });
   body += '</div><div class="hint">' + F.hint + '</div>';
   const del = rec && kind !== 'stu' ? ['刪除這筆', '確定刪除？', () => run('adminDelete', kind, rec.row, rec.sig)] : null;
   openSheet((rec ? '編輯' : '新增') + F.title, body, async bg => {
     bg.querySelectorAll('[data-i]').forEach(el => v[+el.dataset.i] = el.value.trim());
     if (kind === 'stu' && !v[5]) v[5] = '是';
-    await run('adminSave', kind, rec ? rec.row : 0, v, rec ? rec.sig : '');
+    bg.querySelectorAll('[data-ex]').forEach(el => ex[el.dataset.ex] = el.value.trim());
+    if (hasEx) await run('adminSave', kind, rec ? rec.row : 0, v, rec ? rec.sig : '', ex);
+    else await run('adminSave', kind, rec ? rec.row : 0, v, rec ? rec.sig : '');
     if (kind === 'stu' && stuName) openStu(v[0]);
   }, del);
 }
@@ -936,6 +972,7 @@ function locHere(){
     });
   }, e => say(e.code === 1 ? '定位權限被拒絕，請到瀏覽器設定允許定位' : '抓不到位置，請再試一次', 'err'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
 }
+document.addEventListener('click', e => { const cp = e.target.closest('[data-copy]'); if (cp) { navigator.clipboard && navigator.clipboard.writeText(cp.dataset.copy).then(() => say('已複製 LINE ID', 'ok')).catch(() => {}); } });
 document.addEventListener('click', e => { const sw = e.target.closest('#setAbs'); if (sw) sw.setAttribute('aria-pressed', sw.getAttribute('aria-pressed') !== 'true'); });
 $('pane').addEventListener('click', e => {
   const t = e.target;
