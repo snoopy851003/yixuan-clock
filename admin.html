@@ -279,6 +279,42 @@ button.row:active{background:#e5e5ea}
 .seg button{flex:1;min-height:32px;border-radius:8px;font-size:14px}
 .seg button[aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12)}
 .off{opacity:.45}
+.cal{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:8px}
+.cal-h,.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-h span{text-align:center;font-size:12px;color:var(--mute);padding:4px 0}
+.cell{min-height:92px;border-radius:10px;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:5px 5px 6px;text-align:left;background:transparent}
+.cell:hover{background:var(--soft)}
+.cell.blank{min-height:0}
+.cell .dn{font-size:14px;font-weight:600;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;align-self:flex-start}
+.cell.today .dn{background:var(--bad);color:#fff}
+.cell.sel{background:#e9f1ff}
+.cell.past .chip2{opacity:.55}
+.chip2{display:flex;align-items:center;gap:4px;font-size:11.5px;line-height:1.3;border-radius:5px;padding:1px 4px;background:color-mix(in srgb,var(--c) 14%,#fff);color:#1d1d1f;overflow:hidden}
+.chip2 i{width:6px;height:6px;border-radius:50%;background:var(--c);flex:none}
+.chip2 em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.more{font-size:11px;color:var(--mute);padding-left:4px}
+@media(max-width:699px){
+  .cell{min-height:54px;align-items:center;padding:4px 2px}
+  .cell .dn{align-self:center}
+  .cell .chip2{display:inline-block;width:6px;height:6px;padding:0;border-radius:50%;background:var(--c)}
+  .cell .chip2 i,.cell .chip2 em{display:none}
+  .cell{flex-direction:column}
+  .cell>.chip2{margin:0 1px}
+  .more{display:none}
+}
+.fl{font-size:13px;color:var(--mute);margin:16px 4px 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:38px;padding:0 14px;border-radius:99px;background:var(--card);box-shadow:var(--sh);font-size:15px;display:inline-flex;align-items:center;gap:6px}
+.chips button i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.chips button small{font-size:11px;color:var(--mute)}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff}
+.chips button[aria-pressed=true] small{color:#c7c7cc}
+.form .f select{direction:rtl;text-align:right;width:auto;flex:1}
+.form .f select option{direction:ltr}
+.form .f input[type=date]{text-align:right;flex:1;min-height:44px}
+.form .f input[type=date]::-webkit-date-and-time-value{text-align:right}
+.form .f input[type=text],.form .f input[type=number]{flex:1}
+
 </style>
 </head>
 <body>
@@ -335,7 +371,7 @@ const WD = ['一','二','三','四','五','六','日'];
 const pad2 = n => String(n).padStart(2, '0');
 const hmm = m => Math.floor(m / 60) + ' 小時' + (m % 60 ? ' ' + (m % 60) + ' 分' : '');
 const money = n => Number(n || 0).toLocaleString('zh-TW');
-let token = store.get('yx_adm') || '', D = null, tab = 'sched', schedMode = 'week', ym = '';
+let token = store.get('yx_adm') || '', D = null, tab = 'sched', schedMode = 'cal', ym = '', selDay = '';
 
 function call(fn, ...args){
   if (window.google && google.script && google.script.run) {
@@ -402,37 +438,146 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'
 
 const staffOn = () => D.staff.filter(s => s.on).map(s => s.name);
 const COLORS = ['#007aff','#ff9f0a','#34c759','#af52de','#ff2d55','#5ac8fa','#a2845e'];
-const colorOf = n => COLORS[Math.max(0, D.staff.findIndex(s => s.name === n)) % COLORS.length];
+const colorOf = n => { const all = D.staff.map(s => s.name).concat(D.teachers || []); const i = all.indexOf(n); return i < 0 ? '#8e8e93' : COLORS[i % COLORS.length]; };
 const range = (a, b) => a ? '<span class="time">' + esc(a) + '–' + esc(b) + '</span>' : '<span class="time" style="color:var(--bad)">這天不上</span>';
 const wdOf = ds => WD[(new Date(ds + 'T12:00:00').getDay() + 6) % 7];
 const md = ds => Number(ds.slice(5, 7)) + '/' + Number(ds.slice(8, 10));
 
 function paneSched(){
-  let h = '<div class="seg" id="schedSeg"><button type="button" data-m="week" aria-pressed="' + (schedMode === 'week') + '">每週固定班</button>' +
-    '<button type="button" data-m="temp" aria-pressed="' + (schedMode === 'temp') + '">代課・調課</button></div>';
+  let h = '<div class="seg"><button type="button" data-m="cal" aria-pressed="' + (schedMode === 'cal') + '">日曆</button>' +
+    '<button type="button" data-m="week" aria-pressed="' + (schedMode === 'week') + '">每週固定班</button></div>';
   if (schedMode === 'week') {
     const todayWd = wdOf(D.today);
-    h += '<div class="hint" style="margin:0 4px">每週固定的班。學期中換班可以填生效日、結束日。</div><div class="weekgrid">';
+    h += '<div class="hint" style="margin:0 4px">每週都一樣的課。這裡改了，之後每一週都會跟著變；只改某一天請用日曆。</div><div class="weekgrid">';
     WD.forEach(w => {
       const list = D.week.filter(x => x.v[0] === w).sort((a, b) => a.v[2].localeCompare(b.v[2]));
       h += '<div class="group"><div class="dayhead' + (w === todayWd ? ' today' : '') + '"><b>星期' + w + '</b><button class="add" type="button" data-new="week" data-wd="' + w + '">' + ICON('plus') + '新增</button></div>';
-      h += list.length ? list.map(x => '<button class="row" type="button" data-edit="week" data-row="' + x.row + '"><span class="dot" style="background:' + colorOf(x.v[1]) + '"></span><span class="main">' + esc(x.v[1]) +
-        '<small>' + esc(x.v[4] || '') + (x.v[5] || x.v[6] ? '　' + (x.v[5] ? md(x.v[5]) : '') + '～' + (x.v[6] ? md(x.v[6]) : '') : '') + '</small></span>' + range(x.v[2], x.v[3]) + '<svg class="i chev"><use href="#i-next"/></svg></button>').join('')
-        : '<div class="row empty">沒有排班</div>';
+      h += list.length ? list.map(x => '<button class="row" type="button" data-edit="week" data-row="' + x.row + '"><span class="dot" style="background:' + colorOf(x.v[1]) + '"></span><span class="main">' + esc(x.v[4] || '未填課程') +
+        '<small>' + esc(x.v[1]) + (x.v[5] || x.v[6] ? '　' + (x.v[5] ? md(x.v[5]) : '') + '～' + (x.v[6] ? md(x.v[6]) : '') : '') + '</small></span>' + range(x.v[2], x.v[3]) + '<svg class="i chev"><use href="#i-next"/></svg></button>').join('')
+        : '<div class="row empty">沒有課</div>';
       h += '</div>';
     });
-    h += '</div>';
-  } else {
-    const list = D.temp.slice().sort((a, b) => (a.v[0] + a.v[2]).localeCompare(b.v[0] + b.v[2]));
-    const up = list.filter(x => x.v[0] >= D.today), past = list.filter(x => x.v[0] < D.today).reverse();
-    h += '<div class="hint" style="margin:0 4px">某一天跟固定班不一樣時用：代課、調時間、請假。這天有填，就以這裡為準；時間空白代表這天不上。</div>';
-    h += '<button class="primary" type="button" data-new="temp" style="margin-top:0">' + ICON('plus') + '新增代課・調課</button>';
-    const rows = l => l.map(x => '<button class="row" type="button" data-edit="temp" data-row="' + x.row + '"><span class="dot" style="background:' + colorOf(x.v[1]) + '"></span><span class="main">' +
-      md(x.v[0]) + '（' + wdOf(x.v[0]) + '）' + esc(x.v[1]) + '<small>' + esc(x.v[4] || (x.v[2] ? '調整時間' : '請假／不上')) + '</small></span>' + range(x.v[2], x.v[3]) + '<svg class="i chev"><use href="#i-next"/></svg></button>').join('');
-    h += '<div class="sub"><h3>接下來</h3></div><div class="group">' + (up.length ? rows(up) : '<div class="row empty">沒有安排</div>') + '</div>';
-    if (past.length) h += '<div class="sub"><h3>最近兩週</h3></div><div class="group">' + rows(past) + '</div>';
+    return h + '</div>';
   }
+  const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
+  if (!selDay || selDay.slice(0, 7) !== ym) selDay = D.today.slice(0, 7) === ym ? D.today : ym + '-01';
+  h += '<div class="month"><button class="ghost" type="button" data-mon="-1" aria-label="上個月">' + ICON('back') + '</button><b>' + y + ' 年 ' + m + ' 月</b><button class="ghost" type="button" data-mon="1" aria-label="下個月">' + ICON('next') + '</button></div>';
+  h += '<div class="cal"><div class="cal-h">' + WD.map(w => '<span>' + w + '</span>').join('') + '</div><div class="cal-g">';
+  const first = new Date(y, m - 1, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
+  for (let i = 0; i < lead; i++) h += '<span class="cell blank"></span>';
+  for (let d = 1; d <= days; d++) {
+    const ds = ym + '-' + pad2(d), list = dayShifts(ds), live = list.filter(x => !x.leave);
+    h += '<button type="button" class="cell' + (ds === D.today ? ' today' : '') + (ds === selDay ? ' sel' : '') + (ds < D.today ? ' past' : '') + '" data-day="' + ds + '"><span class="dn">' + d + '</span>' +
+      live.slice(0, 3).map(x => '<span class="chip2" style="--c:' + colorOf(x.name) + '"><i></i><em>' + esc(x.start) + ' ' + esc(x.name) + '</em></span>').join('') +
+      (live.length > 3 ? '<span class="more">+' + (live.length - 3) + '</span>' : '') + '</button>';
+  }
+  h += '</div></div>';
+  const list = dayShifts(selDay);
+  h += '<div class="group"><div class="dayhead"><b>' + md(selDay) + '　星期' + wdOf(selDay) + '</b><button class="add" type="button" data-lesson="new">' + ICON('plus') + '排課</button></div>';
+  h += list.length ? list.map((x, i) => x.leave
+      ? '<button class="row" type="button" data-lesson="' + i + '"><span class="dot" style="background:' + colorOf(x.name) + '"></span><span class="main">' + esc(x.name) + '<small>這天請假，原本的固定班不上</small></span><span class="tag bad">請假</span><svg class="i chev"><use href="#i-next"/></svg></button>'
+      : '<button class="row" type="button" data-lesson="' + i + '"><span class="dot" style="background:' + colorOf(x.name) + '"></span><span class="main">' + esc(x.note || '未填課程') + '<small>' + esc(x.name) + (isTeacher(x.name) ? '（老師）' : '') + '</small></span>' +
+        '<span class="tag' + (x.src === 'temp' ? ' warn' : '') + '">' + (x.src === 'temp' ? '只有這天' : '每週') + '</span>' + range(x.start, x.end) + '<svg class="i chev"><use href="#i-next"/></svg></button>').join('')
+    : '<div class="row empty">這天沒有課</div>';
+  h += '</div><div class="hint">標「每週」的是固定班，標「只有這天」的是代課、調課。點一堂課就能改時間、換老師或請假。</div>';
   return h;
+}
+const isTeacher = n => (D.teachers || []).indexOf(n) >= 0;
+const people = () => staffOn().concat((D.teachers || []).filter(t => staffOn().indexOf(t) < 0));
+function weekOn(name, ds){
+  const w = wdOf(ds);
+  return D.week.filter(x => x.v[1] === name && x.v[0] === w && (!x.v[5] || x.v[5] <= ds) && (!x.v[6] || ds <= x.v[6]));
+}
+// 跟 Code.gs 的 shiftsOn_ 同一套規則：這個人這天有臨時排班，就以臨時排班為準
+function dayShifts(ds){
+  const w = wdOf(ds), out = [];
+  const names = {};
+  D.week.forEach(x => { if (x.v[0] === w) names[x.v[1]] = 1; });
+  D.temp.forEach(x => { if (x.v[0] === ds) names[x.v[1]] = 1; });
+  Object.keys(names).forEach(n => {
+    const t = D.temp.filter(x => x.v[0] === ds && x.v[1] === n);
+    if (t.length) {
+      const live = t.filter(x => x.v[2]);
+      if (live.length) live.forEach(x => out.push({ name: n, start: x.v[2], end: x.v[3], note: x.v[4], src: 'temp', rec: x }));
+      else if (weekOn(n, ds).length) out.push({ name: n, leave: true, src: 'temp', rec: t[0] });
+    } else weekOn(n, ds).forEach(x => out.push({ name: n, start: x.v[2], end: x.v[3], note: x.v[4], src: 'week', rec: x }));
+  });
+  return out.sort((a, b) => (a.start || '99').localeCompare(b.start || '99') || a.name.localeCompare(b.name));
+}
+const TIMES = (() => { const a = []; for (let m = 7 * 60; m <= 22 * 60; m += 15) a.push(pad2(Math.floor(m / 60)) + ':' + pad2(m % 60)); return a; })();
+const timeSel = (id, val) => { const ops = TIMES.slice(); if (val && ops.indexOf(val) < 0) { ops.push(val); ops.sort(); }
+  return '<select id="' + id + '">' + (val ? '' : '<option value="" selected disabled>選時間</option>') + ops.map(t => '<option' + (t === val ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>'; };
+function lessonEditor(ds, idx){
+  const list = dayShifts(ds), it = idx === 'new' ? null : list[Number(idx)];
+  const w = wdOf(ds);
+  if (it && it.leave) {
+    const body = '<div class="hint" style="margin:4px 4px 0;font-size:15px;color:var(--ink)">' + esc(it.name) + ' 在 ' + md(ds) + '（' + w + '）請假，原本的固定班這天不上。</div>';
+    openSheet(md(ds) + ' 請假', body, null, ['取消請假，恢復固定班', '恢復 ' + it.name + ' 這天的固定班？', () => run('adminSetDay', ds, [{ name: it.name, clear: true }])]);
+    return;
+  }
+  let cls = it ? it.note : '', who = it ? it.name : '', st = it ? it.start : '', en = it ? it.end : '';
+  let scope = 'day';
+  const chips = (key, arr, cur) => '<div class="chips" data-k="' + key + '">' + arr.map(a => '<button type="button" aria-pressed="' + (a === cur) + '" data-v="' + esc(a) + '"' + (key === 'who' ? ' style="--c:' + colorOf(a) + '"' : '') + '>' + (key === 'who' ? '<i></i>' : '') + esc(a) + (key === 'who' && isTeacher(a) ? '<small>老師</small>' : '') + '</button>').join('') + '</div>';
+  const clsNames = D.classes.map(c => c.v[0]).filter((v, i, a) => v && a.indexOf(v) === i);
+  let body = '<div class="fl">課程</div>' + chips('cls', clsNames.concat(['其他']), clsNames.indexOf(cls) >= 0 ? cls : (cls ? '其他' : '')) +
+    '<div class="form" id="otherBox"' + (cls && clsNames.indexOf(cls) < 0 ? '' : ' hidden') + ' style="margin-top:8px"><label class="f"><span>課程名稱</span><input id="lOther" type="text" value="' + esc(clsNames.indexOf(cls) < 0 ? cls : '') + '" placeholder="例：成人素描、試上"></label></div>' +
+    '<div class="fl">上課的人</div>' + chips('who', people(), who) +
+    '<div class="fl">時間</div><div class="form"><label class="f"><span>開始</span>' + timeSel('lSt', st) + '</label><label class="f"><span>結束</span>' + timeSel('lEn', en) + '</label></div>' +
+    '<div class="fl">套用到</div><div class="seg" id="lScope"><button type="button" data-s="day" aria-pressed="' + (scope === 'day') + '">只有 ' + md(ds) + '</button>' +
+    (it && it.src === 'temp' ? '' : '<button type="button" data-s="week" aria-pressed="' + (scope === 'week') + '">每週' + w + '都這樣</button>') + '</div>' +
+    '<div class="hint" id="lHint"></div>';
+  let del = null;
+  if (it) del = it.src === 'week' ? ['這天請假（只取消 ' + md(ds) + '）', it.name + ' ' + md(ds) + ' 這堂不上？其他週不受影響。', () => saveDay(ds, it, null)]
+                                 : ['刪除這堂', '刪除 ' + md(ds) + ' 這堂？', () => saveDay(ds, it, null)];
+  const bg = openSheet(it ? '編輯課程' : '排課・' + md(ds), body, async b => {
+    const note = cls === '其他' ? b.querySelector('#lOther').value.trim() : cls;
+    const s = b.querySelector('#lSt').value, e = b.querySelector('#lEn').value;
+    if (!who) { say('請選上課的人', 'err'); throw 0; }
+    if (!s || !e) { say('請選時間', 'err'); throw 0; }
+    if (e <= s) { say('結束時間要晚於開始時間', 'err'); throw 0; }
+    const nx = { name: who, start: s, end: e, note: note };
+    if (scope === 'week') {
+      const r = it && it.src === 'week' ? it.rec : null;
+      await run('adminSave', 'week', r ? r.row : 0, [w, who, s, e, note, r ? r.v[5] : '', r ? r.v[6] : ''], r ? r.sig : '');
+    } else await saveDay(ds, it, nx);
+  }, del);
+  const hint = () => { bg.querySelector('#lHint').textContent = scope === 'week' ? '之後每個星期' + w + '都會排這堂。' + (it && it.src === 'week' ? '這是固定班，改了每週都會變。' : '') : '只影響 ' + md(ds) + '，其他週照固定班。'; };
+  hint();
+  bg.addEventListener('click', e => {
+    const b = e.target.closest('.chips button');
+    if (b) {
+      const k = b.parentNode.dataset.k, v = b.dataset.v;
+      b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      if (k === 'who') who = v;
+      if (k === 'cls') {
+        cls = v; bg.querySelector('#otherBox').hidden = v !== '其他';
+        const c = D.classes.find(x => x.v[0] === v && x.v[1] === w) || D.classes.find(x => x.v[0] === v);
+        if (c && c.v[2]) { bg.querySelector('#lSt').outerHTML = timeSel('lSt', c.v[2]); bg.querySelector('#lEn').outerHTML = timeSel('lEn', c.v[3]); }
+      }
+      return;
+    }
+    const sc = e.target.closest('#lScope button');
+    if (sc) { scope = sc.dataset.s; bg.querySelectorAll('#lScope button').forEach(x => x.setAttribute('aria-pressed', x === sc)); hint(); }
+  });
+}
+// 只改這一天：算出相關的人這天新的班表，一次寫進臨時排班
+function saveDay(ds, it, nx){
+  const cur = dayShifts(ds).filter(x => !x.leave);
+  const same0 = x => it && x.rec === it.rec && x.start === it.start && x.name === it.name;
+  const of = n => cur.filter(x => x.name === n && !same0(x)).map(x => ({ start: x.start, end: x.end, note: x.note }));
+  const names = [];
+  if (it) names.push(it.name);
+  if (nx && names.indexOf(nx.name) < 0) names.push(nx.name);
+  const days = names.map(n => {
+    const shifts = of(n);
+    if (nx && nx.name === n) shifts.push({ start: nx.start, end: nx.end, note: nx.note });
+    const wk = weekOn(n, ds).map(x => x.v[2] + x.v[3] + x.v[4]).sort().join('|');
+    const same = shifts.map(x => x.start + x.end + x.note).sort().join('|') === wk;
+    if (same) return { name: n, clear: true };
+    if (!shifts.length && !wk) return { name: n, clear: true };
+    return { name: n, shifts };
+  });
+  return run('adminSetDay', ds, days);
 }
 function paneStu(){
   let h = '<div class="cols"><div><div class="sub"><h3>班級</h3><button class="add" type="button" data-new="class">' + ICON('plus') + '新增班級</button></div><div class="group">';
@@ -442,7 +587,7 @@ function paneStu(){
   h += '</div></div><div><div class="sub"><h3>學生（' + D.students.filter(s => s.v[5] !== '否').length + ' 位）</h3><button class="add" type="button" data-new="stu">' + ICON('plus') + '新增學生</button></div>';
   const groups = {};
   D.students.forEach(s => s.v[1].split(/[、,，\/\s]+/).filter(Boolean).forEach(c => (groups[c] = groups[c] || []).push(s)));
-  const names = D.classes.map(c => c.v[0]).concat(Object.keys(groups).filter(k => !D.classes.some(c => c.v[0] === k)));
+  const names = D.classes.map(c => c.v[0]).filter((v, i, a) => a.indexOf(v) === i).concat(Object.keys(groups).filter(k => !D.classes.some(c => c.v[0] === k)));
   if (!D.students.length) h += '<div class="group"><div class="row empty">還沒有學生</div></div>';
   names.filter(n => groups[n]).forEach(n => {
     h += '<div class="group"><div class="dayhead"><b>' + esc(n) + '</b><span>' + groups[n].filter(s => s.v[5] !== '否').length + ' 位</span></div>';
@@ -497,13 +642,13 @@ function paneLoc(){
 
 /* ---------- 編輯面板 ---------- */
 const FORMS = {
-  week:  { title: '固定班', fields: [['星期', 'sel', () => WD], ['助教', 'sel', staffOn], ['上班', 'time'], ['下班', 'time'], ['課程／備註', 'text', '例：兒童班'], ['生效日', 'date'], ['結束日', 'date']],
+  week:  { title: '固定班', fields: [['星期', 'sel', () => WD], ['上課的人', 'sel', () => people()], ['開始', 'tsel'], ['結束', 'tsel'], ['課程', 'text', '例：兒童美術班'], ['生效日', 'date'], ['結束日', 'date']],
            hint: '生效日、結束日不填就是一直有效。' },
   temp:  { title: '代課・調課', fields: [['日期', 'date'], ['助教', 'sel', staffOn], ['上班', 'time'], ['下班', 'time'], ['原因／備註', 'text', '例：幫章魚代課']],
            hint: '這個人這天的固定班會被這筆取代。要排他這天不上（請假），上下班時間都留空。同一天上兩段班就新增兩筆，遲到會各自對各自的班算。' },
-  class: { title: '班級', fields: [['班級名稱', 'text', '例：兒童班'], ['星期', 'sel', () => [''].concat(WD)], ['開始', 'time'], ['結束', 'time'], ['備註', 'text', '']],
+  class: { title: '班級', fields: [['班級名稱', 'text', '例：兒童美術班'], ['星期', 'sel', () => [''].concat(WD)], ['開始', 'tsel'], ['結束', 'tsel'], ['備註', 'text', '']],
            hint: '助教點名時，系統會依今天星期幾自動選班。' },
-  stu:   { title: '學生', fields: [['姓名', 'text', ''], ['班級', 'sel', () => D.classes.map(c => c.v[0])], ['已繳堂數', 'num'], null, null, ['狀態', 'sel', () => ['是', '否'], { 是: '上課中', 否: '停用' }], ['家長聯絡', 'text', '電話或 LINE'], ['備註', 'text', '']],
+  stu:   { title: '學生', fields: [['姓名', 'text', ''], ['班級', 'sel', () => D.classes.map(c => c.v[0]).filter((v, i, a) => v && a.indexOf(v) === i)], ['已繳堂數', 'num'], null, null, ['狀態', 'sel', () => ['是', '否'], { 是: '上課中', 否: '停用' }], ['家長聯絡', 'text', '電話或 LINE'], ['備註', 'text', '']],
            hint: '已上堂數、剩餘堂數由點名自動計算。續報時把「已繳堂數」加上新繳的堂數。' }
 };
 function openSheet(title, body, onSave, onDel){
@@ -533,7 +678,8 @@ function editRec(kind, row, preset){
     if (type === 'sel') {
       const ops = opt(); if (val && ops.indexOf(val) < 0) ops.push(val);
       body += '<select data-i="' + i + '">' + (val ? '' : '<option value="" disabled selected>請選擇</option>') + ops.map(o => '<option value="' + esc(o) + '"' + (o === val ? ' selected' : '') + '>' + esc(map ? map[o] : (o || '不固定')) + '</option>').join('') + '</select>';
-    } else if (type === 'num') body += '<input data-i="' + i + '" type="number" inputmode="numeric" min="0" value="' + esc(val) + '" placeholder="0">';
+    } else if (type === 'tsel') body += timeSel('', val).replace('<select id=""', '<select data-i="' + i + '"');
+    else if (type === 'num') body += '<input data-i="' + i + '" type="number" inputmode="numeric" min="0" value="' + esc(val) + '" placeholder="0">';
     else body += '<input data-i="' + i + '" type="' + type + '" value="' + esc(val) + '"' + (opt ? ' placeholder="' + esc(opt) + '"' : '') + '>';
     body += '</label>';
   });
@@ -589,6 +735,8 @@ $('pane').addEventListener('click', e => {
   const t = e.target;
   let b;
   if ((b = t.closest('[data-m]'))) { schedMode = b.dataset.m; draw(); return; }
+  if ((b = t.closest('[data-day]'))) { selDay = b.dataset.day; draw(); const g = document.querySelector('.cal + .group'); if (g && innerWidth < 700) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if ((b = t.closest('[data-lesson]'))) { lessonEditor(selDay, b.dataset.lesson); return; }
   if ((b = t.closest('[data-new]'))) { const k = b.dataset.new; editRec(k, 0, k === 'week' ? [b.dataset.wd] : k === 'temp' ? [D.today] : k === 'stu' ? ['', '', 8, 0, 0, '是'] : null); return; }
   if ((b = t.closest('[data-edit]'))) { editRec(b.dataset.edit, Number(b.dataset.row)); return; }
   if ((b = t.closest('[data-fix]'))) { const f = D.fixes.find(x => x.row === Number(b.dataset.row));
