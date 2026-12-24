@@ -230,6 +230,15 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em}
 .rollhead b{font-size:19px;font-weight:600}
 .rollhead span{font-size:14px;color:var(--mute)}
 .linkbtn{color:var(--blue);font-size:15px;min-height:40px;align-self:center}
+.kbform{display:flex;flex-direction:column;gap:12px;max-width:320px;width:100%;margin:22px auto 0}
+.kbform .primary{margin-top:0}
+#kbSwitch{margin-top:14px}
+.latecard{background:#fff4e0;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.latecard b{color:#8a4200;font-size:16px;line-height:1.4}
+.latecard span{color:#8a4200;font-size:13px;line-height:1.5}
+.latecard textarea{box-shadow:none;background:#fff;resize:none}
+.latecard .primary{margin-top:0}
+.list li .t small.why{display:block;color:var(--mute);font-size:12px;white-space:normal;line-height:1.4}
 /* 表單 */
 label{font-size:13px;margin:16px 4px 6px}
 input,select,textarea{border:0;border-radius:12px;background:var(--card);box-shadow:var(--sh)}
@@ -293,6 +302,11 @@ input,select,textarea{border:0;border-radius:12px;background:var(--card);box-sha
     </div>
     <div class="pin" id="pinDots" aria-live="polite"><span></span><span></span><span></span><span></span></div>
     <div class="pad" id="pad"></div>
+    <form class="kbform" id="kbForm" hidden>
+      <input id="kbPass" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="64" placeholder="打卡密碼" aria-label="打卡密碼">
+      <button class="primary" type="submit">登入</button>
+    </form>
+    <button type="button" class="linkbtn" id="kbSwitch"></button>
   </section>
 
   <section id="vMain" hidden>
@@ -302,6 +316,12 @@ input,select,textarea{border:0;border-radius:12px;background:var(--card);box-sha
       <div class="time" id="clock">--:--</div>
     </div>
     <div class="sched" id="schedCard"></div>
+    <div class="latecard" id="lateCard" hidden>
+      <b id="lateTitle"></b>
+      <textarea id="lateText" rows="2" maxlength="200" placeholder="例：公車誤點、前一堂課晚下課" aria-label="遲到原因"></textarea>
+      <button class="primary" type="button" id="lateSend">送出原因</button>
+      <span>大象老師和 Max 會在後台看到。</span>
+    </div>
     <div class="big">
       <button class="in" id="btnIn" type="button"><svg class="i"><use href="#i-in"/></svg>上班<span class="s" id="inTxt"></span></button>
       <button class="out" id="btnOut" type="button"><svg class="i"><use href="#i-out"/></svg>下班<span class="s" id="outTxt"></span></button>
@@ -354,8 +374,9 @@ input,select,textarea{border:0;border-radius:12px;background:var(--card);box-sha
     <div class="head"><button class="ghost" type="button" data-back="vHist" id="pinBack"><svg class="i"><use href="#i-back"/></svg></button><h2 id="pinTitle">改密碼</h2></div>
     <div class="mute" id="pinSub"></div>
     <form id="pinForm">
-      <label for="p1">新密碼（4 位數字）</label><input id="p1" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="off" required>
-      <label for="p2">再輸入一次</label><input id="p2" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="off" required>
+      <label for="p1">新密碼（至少 4 個字）</label><input id="p1" type="text" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <label for="p2">再輸入一次</label><input id="p2" type="text" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <div class="note">數字、英文都可以，自己記得住就好。英文大小寫要打得一樣。</div>
       <button class="primary" type="submit">儲存密碼</button>
     </form>
   </section>
@@ -435,6 +456,11 @@ function render(s){
   const lastIn = ins[ins.length - 1], lastOut = outs[outs.length - 1];
   $('inTxt').textContent = lastIn ? lastIn.time + (lastIn.late > 0 ? ' 遲到' + lastIn.late + '分' : '') : '';
   $('outTxt').textContent = lastOut ? lastOut.time : '';
+  // 新版後台：最近有遲到還沒填原因，就在首頁請本人填
+  const ln = s.lateNeed || null, lc = $('lateCard');
+  if (ln && lc.dataset.date !== ln.date) $('lateText').value = '';
+  lc.hidden = !ln; lc.dataset.date = ln ? ln.date : '';
+  if (ln) $('lateTitle').textContent = (+ln.date.slice(5, 7)) + '/' + (+ln.date.slice(8)) + (ln.date === s.today ? '（今天）' : ' ') + '遲到 ' + ln.min + ' 分，請填原因';
   const last = s.punches.length ? s.punches[s.punches.length - 1].type : null;
   $('btnIn').disabled = last === '上班';
   $('btnOut').disabled = last !== '上班';
@@ -451,6 +477,16 @@ $('pad').addEventListener('click', e => {
   dots();
   if (entry.length === 4) doLogin(entry);
 });
+// 密碼不一定是 4 位數字：可以切成用手機鍵盤輸入，這台會記住上次用哪一種
+function setKb(on){
+  store.set('yx_kb', on ? '1' : '0');
+  $('pinDots').hidden = $('pad').hidden = on; $('kbForm').hidden = !on;
+  $('kbSwitch').textContent = on ? '改用數字鍵盤' : '密碼不是 4 位數字？改用鍵盤輸入';
+  entry = ''; dots(); $('kbPass').value = '';
+}
+setKb(store.get('yx_kb') === '1');
+$('kbSwitch').addEventListener('click', () => { const on = $('kbForm').hidden; setKb(on); if (on) $('kbPass').focus(); });
+$('kbForm').addEventListener('submit', e => { e.preventDefault(); const v = $('kbPass').value.trim(); if (busy) return; if (v.length < 4) return say('密碼至少 4 個字', 'err'); doLogin(v); });
 // 記住的密碼還在、只是網路不通：自己隔幾秒再試，網路回來也馬上試，不用助教重新整理
 let retryN = 0, retryT = 0;
 function retrySoon(){
@@ -464,7 +500,8 @@ async function doLogin(p){
   try {
     const s = await call('login', p, deviceId);
     pin = p; store.set('yx_pin', p); hush(); render(s); retryN = 0;
-    if (s.firstBind) openPin(true); else show('vMain');
+    setKb(!/^\d{4}$/.test(p));
+    if (s.firstBind || s.mustChange) openPin(true, !s.firstBind); else show('vMain');
   } catch (err) {
     // 只有密碼錯、換手機、被停用才清掉記住的密碼；網路不穩就保留，重新整理會自動再登入
     const t = String(err && err.message || err);
@@ -473,7 +510,7 @@ async function doLogin(p){
     if (pin) { say(retryN < 3 ? '連不上系統，等一下會自動再試' : '連不上系統，確認網路後重新整理', 'err'); retrySoon(); }
     else say(err, 'err');
   }
-  entry = ''; dots(); busy = false;
+  entry = ''; dots(); $('kbPass').value = ''; busy = false;
 }
 
 /* 打卡 */
@@ -502,6 +539,15 @@ async function doPunch(type){
   }
   busy = false;
 }
+$('lateSend').addEventListener('click', async () => {
+  const t = $('lateText').value.trim(), date = $('lateCard').dataset.date;
+  if (busy || !date) return;
+  if (t.length < 2) return say('請寫一下原因', 'err');
+  busy = true; say('送出中', 'info', true);
+  try { const s = await call('lateReason', pin, deviceId, date, t); $('lateText').value = ''; render(s); say(s.message, 'ok'); }
+  catch (err) { say(err, 'err'); }
+  busy = false;
+});
 $('btnIn').addEventListener('click', () => doPunch('上班'));
 $('btnOut').addEventListener('click', () => doPunch('下班'));
 
@@ -537,9 +583,10 @@ async function loadHist(){
     $('hList').innerHTML = asc.length ? asc.slice().reverse().map(d => {
       const x = info[d], i = x.ev.find(p => p.type === '上班'), o = [...x.ev].reverse().find(p => p.type === '下班');
       const late = i && i.late > 0, on = x.open && d === today, fixed = x.ev.some(p => p.fix);
+      const why = late && h.reasons ? ((h.reasons.filter(r => r.date === d).pop() || {}).reason || '') : '';
       const tag = late ? '<span class="tag bad">遲到 ' + esc(i.late) + ' 分</span>' : on ? '<span class="tag ok">上班中</span>' : (x.open || !i) ? '<span class="tag warn">' + (i ? '缺下班卡' : '缺上班卡') + '</span>' : '';
       const pay = on ? '<span class="pay"><small>下班後計算</small></span>' : x.m ? '<span class="pay"><b>$' + Number(x.pay).toLocaleString() + '</b><small>' + dur(x.m).trim() + '</small></span>' : '<span class="pay"><b>$0</b><small>不計工時</small></span>';
-      return '<li><span class="d">' + esc(+d.slice(5, 7) + '/' + +d.slice(8)) + '</span><span class="t">' + esc(i ? i.time : '--:--') + ' – ' + esc(o && !x.open ? o.time : '--:--') + (fixed ? '<small>含補登</small>' : '') + '</span>' + tag + pay + '</li>';
+      return '<li><span class="d">' + esc(+d.slice(5, 7) + '/' + +d.slice(8)) + '</span><span class="t">' + esc(i ? i.time : '--:--') + ' – ' + esc(o && !x.open ? o.time : '--:--') + (fixed ? '<small>含補登</small>' : '') + (late && h.reasons ? '<small class="why">' + (why ? '原因：' + esc(why) : '遲到原因還沒填') + '</small>' : '') + '</span>' + tag + pay + '</li>';
     }).join('') : '<li><span class="mute">這個月沒有紀錄</span></li>';
     $('hFixCard').hidden = !h.fixes.length;
     $('hFix').innerHTML = h.fixes.map(f => '<li><span class="d">' + esc(+f.date.slice(5, 7) + '/' + +f.date.slice(8)) + '</span><span class="t">' + esc(f.type + ' ' + f.time) + '</span><span class="tag ' + (f.status === '核准' ? 'ok' : f.status === '退回' ? 'bad' : 'warn') + '">' + esc(f.status) + '</span></li>').join('');
@@ -618,9 +665,10 @@ $('fixForm').addEventListener('submit', async e => {
 });
 
 /* 改密碼 */
-function openPin(first){
+function openPin(first, temp){
   $('pinTitle').textContent = first ? '設定你的密碼' : '改密碼';
-  $('pinSub').textContent = first ? '這支手機已經綁定你。請換成只有你知道的 4 位數字，之後換手機登入要用這組。' : '輸入新的 4 位數字密碼。';
+  $('pinSub').textContent = temp ? '你現在用的是臨時密碼。請換成只有你知道的密碼，之後登入都用這組。'
+    : first ? '這支手機已經綁定你。請換成只有你知道的密碼，之後換手機登入要用這組。' : '輸入新的密碼。';
   $('pinBack').hidden = first;
   $('p1').value = $('p2').value = ''; hush(); show('vPin');
 }
@@ -628,10 +676,10 @@ $('toPin').addEventListener('click', () => openPin(false));
 $('pinForm').addEventListener('submit', async e => {
   e.preventDefault(); if (busy) return;
   const a = $('p1').value.trim(), b = $('p2').value.trim();
-  if (!/^\d{4}$/.test(a)) return say('密碼要 4 位數字', 'err');
+  if (a.length < 4) return say('密碼至少 4 個字', 'err');
   if (a !== b) return say('兩次輸入不一樣', 'err');
   busy = true;
-  try { const t = await call('changePin', pin, deviceId, a); pin = a; store.set('yx_pin', a); show('vMain'); say(t, 'ok'); }
+  try { const t = await call('changePin', pin, deviceId, a); pin = a; store.set('yx_pin', a); setKb(!/^\d{4}$/.test(a)); show('vMain'); say(t, 'ok'); }
   catch (err) { say(err, 'err'); }
   busy = false;
 });
@@ -649,13 +697,15 @@ function drawRoll(){
   const list = rollAllOn ? r.classes : todays;
   $('classes').hidden = !rollAllOn && todays.length < 2;
   $('classes').innerHTML = list.map(c => { const t = String(c.weekday || '').indexOf(wd) >= 0;
-    return '<button type="button" data-c="' + esc(c.name) + '" aria-pressed="' + (c.name === r.cls) + '">' + (t ? esc(c.start) + ' ' : '') + esc(c.name) + (t ? '' : '（週' + esc(c.weekday) + '）') + '</button>'; }).join('');
+    return '<button type="button" data-c="' + esc(c.name) + '" aria-pressed="' + (c.name === r.cls) + '">' + (t ? esc(c.start) + ' ' : '') + esc(c.custom ? '個別補課' : c.name) + (t ? '' : '（週' + esc(c.weekday) + '）') + '</button>'; }).join('');
   $('rollAll').hidden = !r.classes.length;
   $('rollAll').textContent = rollAllOn ? '只看今天的課' : (todays.length ? '要點別的班' : '還是要點名，選班級');
   const none = !todays.length && !rollAllOn;
-  $('rollHead').innerHTML = none ? '<b>今天沒有課</b>' : c0 ? '<b>' + (isToday ? '今天 ' + esc(c0.start) + '–' + esc(c0.end) + ' ' : '') + esc(r.cls) + '</b><span>' + r.students.length + ' 位' + (isToday ? '' : '・今天沒有這堂') + '</span>' : '';
-  $('rollCard').hidden = none; document.querySelector('#vRoll .bar').hidden = none;
-  if (!r.students.length) {
+  $('rollHead').innerHTML = none ? '<b>今天沒有課</b>' : c0 ? '<b>' + (isToday ? '今天 ' + esc(c0.start) + '–' + esc(c0.end) + ' ' : '') + esc(c0.custom ? '個別補課' : r.cls) + '</b><span>' + (r.off ? '停課' : r.students.length + ' 位' + (isToday ? '' : '・今天沒有這堂')) + '</span>' : '';
+  $('rollCard').hidden = none; document.querySelector('#vRoll .bar').hidden = none || !!r.off;
+  if (r.off) {
+    $('stuList').innerHTML = '<p class="mute">這堂今天停課' + (r.offNote ? '（' + esc(r.offNote) + '）' : '') + '，不用點名。學生的補課由後台安排。</p>';
+  } else if (!r.students.length) {
     $('stuList').innerHTML = '<p class="mute">' + (r.classes.length ? '這堂今天沒有排學生。學生的上課時段由後台安排。' : '還沒有班級，請 Alvin 在後台新增。') + '</p>';
   } else {
     $('stuList').innerHTML = r.students.map((s, i) => {
@@ -679,13 +729,14 @@ function sumRoll(){
   $('rollSend').disabled = !roll.students.length || empty > 0;
   $('rollSendTxt').textContent = empty ? '還有 ' + empty + ' 人沒點' : roll.submitted ? '更正點名' : '送出點名';
 }
-async function loadRoll(cls){
-  say('讀取名單', 'info', true);
+async function loadRoll(cls, quiet){
+  if (!quiet) say('讀取名單', 'info', true);
   try {
-    roll = await call('getRoll', pin, deviceId, cls || '');
-    marks = {}; roll.students.forEach(s => { if (s.status) marks[s.name] = s.status; });
-    hush(); drawRoll();
-  } catch (err) { say(err, 'err'); }
+    const r = await call('getRoll', pin, deviceId, cls || '');
+    if (quiet && (view !== 'vRoll' || !roll || roll.students.some(x => (marks[x.name] || '') !== (x.status || '')))) return;   // 背景更新回來時已經開始點名，就不蓋掉
+    roll = r; marks = {}; roll.students.forEach(s => { if (s.status) marks[s.name] = s.status; });
+    if (!quiet) hush(); drawRoll();
+  } catch (err) { if (!quiet) say(err, 'err'); }
 }
 $('toRoll').addEventListener('click', () => {
   show('vRoll'); $('stuList').innerHTML = ''; $('classes').innerHTML = ''; $('rollHead').innerHTML = ''; $('rollAll').hidden = true; rollAllOn = false;
@@ -714,6 +765,24 @@ $('rollSend').addEventListener('click', async () => {
   busy = false;
 });
 
+// 後台剛改的班表、核准的補登要看得到：切回首頁就重新讀一次，開著每分鐘也讀一次
+let freshAt = Date.now();
+async function refreshMain(minGap){
+  if (!pin || busy || view !== 'vMain' || document.hidden || Date.now() - freshAt < minGap) return;
+  freshAt = Date.now();
+  try { const s = await call('login', pin, deviceId); if (!busy && view === 'vMain') render(s); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshMain(8000); });
+window.addEventListener('focus', () => refreshMain(8000));
+setInterval(() => refreshMain(55000), 60000);
+// 試玩頁：後台那一塊存了東西，外層會叫這個，手機這一塊跟著更新。點名點到一半、表單填到一半就不動
+let extT = 0;
+window.__yxRefresh = () => { clearTimeout(extT); extT = setTimeout(() => {
+  if (!pin || busy) return;
+  if (view === 'vMain') { freshAt = 0; refreshMain(0); }
+  else if (view === 'vHist') loadHist();
+  else if (view === 'vRoll' && roll && !roll.students.some(x => (marks[x.name] || '') !== (x.status || ''))) loadRoll(roll.cls, true);
+}, 150); };
 $('logout').addEventListener('click', () => { store.del('yx_pin'); pin = ''; hush(); show('vLogin'); });
 if (pin) doLogin(pin); else show('vLogin');
 }
