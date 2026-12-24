@@ -520,6 +520,16 @@ button.nm:active{background:#dcdce1}
   .calrow .cal-h,.calrow .cal-g{gap:2px}
   .calrow .cell{padding:5px 3px 6px}
 }
+.acct{font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.ses .nm[data-dg]{cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.nm.ghost{position:fixed;left:0;top:0;z-index:400;margin:0;pointer-events:none;transform-origin:0 0;box-shadow:0 12px 30px rgba(0,0,0,.24);opacity:.97;will-change:transform}
+.nm.dragsrc{opacity:.3}
+html.dragging,html.dragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+.ses.dropok{outline:2px dashed rgba(0,122,255,.55);outline-offset:-2px}
+.ses.dropon{outline:2.5px solid var(--blue);background:#eaf3ff}
+.ses.dropno{opacity:.42}
+.draghint{display:flex;align-items:center;gap:6px;margin:2px 4px 10px}
+.draghint svg.i{width:16px;height:16px;flex:none}
 .seshead .who{display:flex;flex-wrap:wrap;gap:0 12px}
 .seshead .who span{white-space:nowrap}
 .seshead .who u{text-decoration:none;color:var(--ink);font-weight:500}
@@ -582,6 +592,7 @@ button.mcard:active{background:#e5e5ea}
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
   <symbol id="i-sync" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></symbol>
 </svg>
 <main>
@@ -839,7 +850,8 @@ const cache = {
   val(k){ const c = cache.get(k); return c ? c.d : null; },
   age(k){ const c = cache.get(k); return c ? Date.now() - c.t : Infinity; },
   set(k, d){ if (localFor(k)) return d; mem[k] = { t: Date.now(), d }; cache.save(k); return d; },
-  save(k){ if (mem[k] && cache.keep()) store.set(CK + k, JSON.stringify(mem[k])); },
+  // 老師的銀行帳號不寫進瀏覽器：存檔那份把帳號拿掉，下次開頁面等後台回來才顯示
+  save(k){ if (mem[k] && cache.keep()) store.set(CK + k, JSON.stringify(mem[k], (key, v) => key === 'info' && v && typeof v === 'object' && 'acct' in v ? Object.assign({}, v, { acct: '', hid: v.acct ? 1 : 0 }) : v)); },
   keys(prefix){
     const out = Object.keys(mem).filter(k => k.indexOf(prefix) === 0);
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(CK + prefix) === 0 && out.indexOf(k.slice(CK.length)) < 0) out.push(k.slice(CK.length)); } } catch (e) {}
@@ -932,6 +944,11 @@ function hush(){ $('msg').className = 'msg'; }
 let runChain = Promise.resolve(), runN = 0;
 function optimistic(fn, a){
   if (!D) return;
+  if (fn === 'adminStaff' && a[0] === 'info') {
+    const st = D.staff.find(x => x.name === a[1]), v = a[2] || {};
+    if (st) { st.info = Object.assign({}, st.info, v); delete st.info.email; delete st.info.hid; if (v.email !== undefined) st.email = v.email; }
+    return;
+  }
   const key = { week: 'week', temp: 'temp', class: 'classes', stu: 'students' };
   if (fn === 'adminSetDay') {
     const ds = a[0];
@@ -1065,6 +1082,7 @@ const topOf = k => k === 'pay' ? 'stu' : (k === 'fix' || k === 'month' || k === 
 const pendFix = () => D.fixes.filter(f => f.status === '待確認').length;
 let prevTab = 'home';
 function draw(){
+  if (dg.st === 2) { dg.dirty = true; return; }   // 名字拖到一半，等放開再重畫
   const pend = pendFix(), top = topOf(tab);
   $('tabs').innerHTML = TABS.map(([k, t]) => '<button type="button" role="tab" data-t="' + k + '" aria-selected="' + (top === k) + '">' + t + (k === 'tea' && pend ? '<span class="badge">' + pend + '</span>' : '') + '</button>').join('');
   $('testBar').hidden = !D.loc.test;
@@ -1121,16 +1139,26 @@ function rosterAt(ds, cls){
   return { list, miss, come: list.filter(x => !away(x)).length, lv: list.filter(away), mk: list.filter(x => x.makeup) };
 }
 const diffTxt = b => !b || !b.paid || !b.diff ? '' : (b.diff > 0 ? '要補收 $' + money(b.diff) : '要退 $' + money(-b.diff));
+const dg = { st: 0, endAt: 0 };   // 拖學生名字的狀態：0 沒事、1 按著還沒動、2 拖曳中
 const V2 = () => !!(D && D.v === 2);   // 新版後台才有的功能（停課、寄信、遲到原因⋯）用這個判斷，舊版後台下不顯示
 const offAt = (ds, cls) => (D.offs || []).find(o => o.date === ds && o.cls === cls) || null;
 const atFmt = v => { const m = String(v || '').match(/(\d{4})-(\d\d)-(\d\d)[ T](\d\d:\d\d)/); return m ? Number(m[2]) + '/' + Number(m[3]) + ' ' + m[4] : ''; };
 const subText = l => l.makeupInfo && !l.done ? '已安排 ' + String(l.sub || '').replace(/^補課\s*/, '') + ' 補課' : (l.sub || '');
+// 這個名字能不能拖到別堂：mv1＝還沒上的課整堂搬走、mk＝請假／缺席拖去排補課、re＝已經排好的補課換一堂；空字串＝不能拖（點過名、已補完、資料還沒讀到）
+function dragKind(x){
+  const l = x.l; if (x.guess || l.done) return '';
+  const open = l.status === '未上' || l.status === '未點名';
+  if (x.makeup) return open ? 're' : '';
+  if (l.makeupInfo) return 're';
+  if (l.status === '請假' || l.status === '缺席') return 'mk';
+  return open ? 'mv1' : '';
+}
 function nameChip(x, ds, cls){
   const l = x.l; let k = '', tag = '';
   if (x.makeup) { k = ' mk'; tag = '補課'; }
   else if (l.status === '請假') { k = ' lv'; tag = l.makeupInfo ? (l.done ? '已補' : '已安排') : (l.off ? '停課' : '請假'); }
   else if (l.status === '缺席') { k = ' ab'; tag = l.makeupInfo ? '已安排' : '缺席'; }
-  return '<button type="button" class="nm' + k + (x.guess ? ' gs' : '') + '" data-nm="' + esc(x.name) + '" data-at="' + ds + '|' + esc(cls) + '">' + '<span>' + esc(x.name) + '</span>' + (tag ? '<small>' + tag + '</small>' : '') + '</button>';
+  return '<button type="button" class="nm' + k + (x.guess ? ' gs' : '') + '" data-nm="' + esc(x.name) + '" data-at="' + ds + '|' + esc(cls) + '"' + (dragKind(x) ? ' data-dg' : '') + '>' + '<span>' + esc(x.name) + '</span>' + (tag ? '<small>' + tag + '</small>' : '') + '</button>';
 }
 // 這堂課是誰教：跟上課時間有重疊的班
 function staffAt(ds, st, en){
@@ -1144,7 +1172,7 @@ function sesCard(s){
   const r = rosterAt(s.ds, s.cls), sf = staffAt(s.ds, s.st, s.en), off = offAt(s.ds, s.cls), none = !sf.mem.length;
   const marked = r.list.some(x => !x.makeup && (x.l.status === '出席' || x.l.status === '缺席'));
   const edit = none ? 'data-fill="' + esc(s.cls) + '|' + esc(s.st) + '|' + esc(s.en) + '"' : 'data-lesson="' + sf.hit[0].i + '"';
-  let h = '<div class="ses' + (off ? ' offday' : none && s.ds >= D.today ? ' nostaff' : '') + '"><button type="button" class="seshead" ' + edit + ' data-ld="' + s.ds + '" aria-label="' + esc(s.cls) + ' ' + esc(s.st) + '，改上課老師"><b>' + esc(s.st) + '<small>' + esc(s.en) + '</small></b>' +
+  let h = '<div class="ses' + (off ? ' offday' : none && s.ds >= D.today ? ' nostaff' : '') + '" data-ses="' + s.ds + '|' + esc(s.cls) + '"><button type="button" class="seshead" ' + edit + ' data-ld="' + s.ds + '" aria-label="' + esc(s.cls) + ' ' + esc(s.st) + '，改上課老師"><b>' + esc(s.st) + '<small>' + esc(s.en) + '</small></b>' +
     '<span>' + esc(s.cls) + (off ? ' <em class="tag bad">停課</em>' : sf.temp ? ' <em class="tag warn">只有這天</em>' : '') + '<small>' + (off ? '這堂停課' + (off.note ? '：' + esc(off.note) : '') + '，學生都列入待補課' : none ? (s.ds >= D.today ? '<b>注意：還沒排老師，點這裡排</b>' : '沒有排班紀錄') : staffLine(sf)) + '</small></span><i>' + (off ? '停課' : r.come + ' 人') + '</i><svg class="i chev"><use href="#i-next"/></svg></button>';
   h += '<div class="names">' + r.list.map(x => nameChip(x, s.ds, s.cls)).join('') +
     (!off && s.ds >= D.today && (D.pending || []).length ? '<button type="button" class="nm plus" data-addmk="' + s.ds + '|' + esc(s.cls) + '">' + ICON('plus') + '加補課</button>' : '') +
@@ -1223,6 +1251,7 @@ function paneSched(){
   } else {
     const days = [];
     for (let i = 0; i < 7; i++) { const ds = dAdd(wk, i); if (sesOf(ds).length || dayLessons(ds).length) days.push(ds); }
+    if (days.length) h += '<div class="hint draghint">' + ICON('move') + '學生名字可以拖到別堂課：手機按住再拖，電腦直接拖。</div>';
     h += days.length ? '<div class="wkgrid" style="--n:' + days.length + '">' + days.map(ds => dayBlock(ds)).join('') + '</div>' : '<div class="group"><div class="row empty">這週沒有課</div></div>';
   }
   h += makeupLists();
@@ -1754,6 +1783,123 @@ function addMakeupSheet(ds, cls){
   const bg = openSheet('排補課進這堂', body, null);
   bg.addEventListener('click', e => { const b = e.target.closest('[data-ap]'); if (!b) return; const p = pend[Number(b.dataset.ap)]; bg.querySelector('[data-x]').click(); arrange(p.name, p.date, p.cls, ds, cls); });
 }
+// ---------- 把學生名字拖到別堂課（電腦直接拖，手機按住再拖） ----------
+const mkRow = x => x.makeup ? (x.l.row || x.l.makeupRow) : x.l.makeupRow;
+function dgInfo(el){
+  const name = el.dataset.nm, at = (el.dataset.at || '').split('|'), ds = at[0], cls = at.slice(1).join('|'), mk = el.classList.contains('mk');
+  const x = rosterAt(ds, cls).list.find(q => q.name === name && !!q.makeup === mk); if (!x) return null;
+  const kind = dragKind(x); return kind ? { name, ds, cls, x, l: x.l, kind } : null;
+}
+// 這一堂放不放得下：空字串＝可以，same＝原本那堂，其他＝不行的原因
+function dropWhy(g, ds, cls){
+  if (ds === g.ds && cls === g.cls) return 'same';
+  if (ds < D.today) return '過去的課不能排進去';
+  if (offAt(ds, cls)) return '這堂停課，不能排進去';
+  const row = mkRow(g.x), list = rosterAt(ds, cls).list;
+  if (g.kind === 're' && row && list.some(x => x.name === g.name && x.makeup && mkRow(x) === row)) return g.name + ' 的補課本來就排在這堂';
+  if (list.some(x => x.name === g.name)) return g.name + ' 已經在這堂的名單裡';
+  return '';
+}
+function dropSheet(g, ds, cls){
+  const name = g.name, l = g.l, r = rosterAt(ds, cls), rec = D.students.find(s => s.v[0] === name), row = mkRow(g.x);
+  if (g.kind === 're' && !row) return say('上一筆還在存，等幾秒再拖', 'info');
+  const lab = (d, c) => md(d) + '（' + wdOf(d) + '）' + (clsTime(c, d).split('–')[0] + ' ' + c).trim();
+  const opt = (k, t, sub) => '<button class="row tall" type="button" data-dp="' + k + '"><span class="main">' + t + '<small>' + sub + '</small></span><svg class="i chev"><use href="#i-next"/></svg></button>';
+  let body = '<div class="hint" style="margin:4px 4px 12px;font-size:15px;color:var(--ink)">從 ' + esc(lab(g.ds, g.cls)) + '<br>搬到 <b>' + esc(lab(ds, cls)) + '</b><br><span style="color:var(--mute);font-size:14px">這堂目前 ' + r.come + ' 人會來' + (r.mk.length ? '（其中補課 ' + r.mk.length + ' 位）' : '') + '</span></div><div class="group">';
+  let slot = null;
+  if (g.kind === 'mv1') {
+    body += opt('once', '只有這次', md(g.ds) + ' 這堂請假，改到 ' + md(ds) + ' 上，之後照原本時間');
+    const cur = String(rec ? rec.v[8] || '' : '').split(/[、,，]+/).filter(Boolean), from = g.cls + '｜' + wdOf(g.ds), to = cls + '｜' + wdOf(ds);
+    if (rec && slotOpts().indexOf(to) >= 0 && cur.indexOf(to) < 0) {
+      const first = g.ds < ds ? g.ds : ds, eff = first < D.today ? D.today : first;
+      const swap = cur.indexOf(from) >= 0, next = swap ? cur.map(x => x === from ? to : x) : cur.length === 1 ? [to] : cur.concat([to]);
+      slot = { next, eff };
+      body += opt('ever', '以後每週都改這堂', md(eff) + ' 起固定上 ' + esc(slotLabel(to)) + (swap ? '，不再上 ' + esc(slotLabel(from)) : cur.length === 1 ? '，不再上 ' + esc(slotLabel(cur[0])) : '（多一個固定時段）'));
+    }
+  } else if (g.kind === 'mk') body += opt('once', '排進這堂補課', '補 ' + md(g.ds) + ' ' + (l.off ? '停課' : esc(l.status)) + ' 的那一堂');
+  else body += opt('once', '補課改到這堂', '原本排的補課取消，改來這堂補');
+  body += '</div>';
+  const bg = openSheet(name, body, null);
+  bg.addEventListener('click', async e => {
+    const b = e.target.closest('[data-dp]'); if (!b) return;
+    bg.querySelector('[data-x]').click();
+    if (b.dataset.dp === 'ever') { rec.v[8] = slot.next.join('、'); say('換時段中', 'info', true); try { await stuAct('slot', { name, slot: slot.next.join('、'), date: slot.eff, term: termKey(slot.eff) }); } catch (err) {} return; }
+    if (g.kind === 'mv1') return arrange(name, g.ds, g.cls, ds, cls, { needLeave: true });
+    if (g.kind === 'mk') return arrange(name, g.ds, g.cls, ds, cls, {});
+    const src = g.x.makeup ? leaveOf(name, l) : { date: g.ds, cls: g.cls };
+    arrange(name, src.date, src.cls, ds, cls, { cancelRow: row });
+  });
+}
+const sesKey = el => { const a = el.dataset.ses.split('|'); return [a[0], a.slice(1).join('|')]; };
+function dgBegin(x, y){
+  const el = dg.el; if (!el.isConnected) { dg.st = 0; return; }
+  dg.st = 2;
+  const r = el.getBoundingClientRect(), gh = el.cloneNode(true);
+  gh.removeAttribute('data-nm'); gh.classList.add('ghost'); gh.style.width = r.width + 'px'; gh.style.height = r.height + 'px';
+  document.body.appendChild(gh); dg.gh = gh; dg.ox = x - r.left; dg.oy = y - r.top; dg.over = null;
+  el.classList.add('dragsrc'); document.documentElement.classList.add('dragging');
+  document.querySelectorAll('.ses[data-ses]').forEach(s => { const k = sesKey(s), why = dropWhy(dg.info, k[0], k[1]); if (!why) s.classList.add('dropok'); else if (why !== 'same') s.classList.add('dropno'); });
+  try { if (dg.touch && navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+  dgMove(x, y);
+  const step = () => { if (dg.st !== 2) return; if (dg.vy) { window.scrollBy(0, dg.vy); dgMove(dg.x, dg.y); } dg.raf = requestAnimationFrame(step); };
+  dg.raf = requestAnimationFrame(step);
+}
+function dgMove(x, y){
+  dg.x = x; dg.y = y;
+  dg.gh.style.transform = 'translate(' + Math.round(x - dg.ox) + 'px,' + Math.round(y - dg.oy - (dg.touch ? 46 : 0)) + 'px) scale(1.06)';   // 手機上把名字抬高一點，才不會被手指擋住
+  const t = document.elementFromPoint(x, y), s = t && t.closest ? t.closest('.ses[data-ses]') : null, hit = s && s.classList.contains('dropok') ? s : null;
+  if (dg.over !== hit) { if (dg.over) dg.over.classList.remove('dropon'); dg.over = hit; if (hit) hit.classList.add('dropon'); }
+  const m = 72, h = window.innerHeight;   // 拖到畫面上下邊緣會自己捲
+  dg.vy = y < m ? -Math.ceil((m - y) / 6) : y > h - m ? Math.ceil((y - (h - m)) / 6) : 0;
+}
+function dgEnd(cancel){
+  const g = dg.info, was = dg.st; clearTimeout(dg.tm); dg.st = 0;
+  if (was !== 2) return;
+  cancelAnimationFrame(dg.raf);
+  const t = document.elementFromPoint(dg.x, dg.y), s = t && t.closest ? t.closest('.ses[data-ses]') : null, k = s ? sesKey(s) : null;
+  const why = k ? dropWhy(g, k[0], k[1]) : 'none', still = Math.hypot(dg.x - dg.sx, dg.y - dg.sy) < 8;
+  if (dg.gh) dg.gh.remove(); dg.gh = null; dg.over = null; dg.vy = 0;
+  document.documentElement.classList.remove('dragging');
+  document.querySelectorAll('.dropok,.dropno,.dropon,.dragsrc').forEach(e => e.classList.remove('dropok', 'dropno', 'dropon', 'dragsrc'));
+  dg.endAt = Date.now();
+  if (dg.dirty) { dg.dirty = false; redraw(); }
+  if (cancel) return;
+  if (still) return chipTap(g.name, g.ds, g.cls);   // 按住沒移動＝當成點一下
+  if (!why) return dropSheet(g, k[0], k[1]);
+  if (why !== 'same' && why !== 'none') say(why, 'info');
+}
+const dgChip = e => { const el = e.target && e.target.closest ? e.target.closest('.ses .nm[data-dg]') : null; return el && !document.querySelector('.sheetbg') ? el : null; };
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch' || e.button !== 0 || dg.st) return;
+  const el = dgChip(e), info = el && dgInfo(el); if (!info) return;
+  Object.assign(dg, { st: 1, touch: false, info, el, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, pid: e.pointerId });
+});
+document.addEventListener('pointermove', e => {
+  if (dg.touch || !dg.st || e.pointerId !== dg.pid) return;
+  if (dg.st === 1) { if (Math.hypot(e.clientX - dg.sx, e.clientY - dg.sy) < 6) return; dgBegin(e.clientX, e.clientY); if (dg.st !== 2) return; }
+  e.preventDefault(); dgMove(e.clientX, e.clientY);
+});
+document.addEventListener('pointerup', e => { if (!dg.touch && dg.st) dgEnd(false); });
+document.addEventListener('pointercancel', e => { if (!dg.touch && dg.st) dgEnd(true); });
+document.addEventListener('touchstart', e => {
+  if (dg.st) { if (dg.touch && e.touches.length > 1) dgEnd(true); return; }
+  if (e.touches.length !== 1) return;
+  const el = dgChip(e), info = el && dgInfo(el); if (!info) return;
+  const t = e.touches[0];
+  Object.assign(dg, { st: 1, touch: true, info, el, sx: t.clientX, sy: t.clientY, x: t.clientX, y: t.clientY });
+  clearTimeout(dg.tm); dg.tm = setTimeout(() => { if (dg.st === 1 && dg.touch) dgBegin(dg.x, dg.y); }, 380);
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (!dg.touch || !dg.st) return;
+  const t = e.touches[0];
+  if (dg.st === 1) { if (Math.hypot(t.clientX - dg.sx, t.clientY - dg.sy) > 9) { clearTimeout(dg.tm); dg.st = 0; } return; }   // 還沒按夠久就動了＝在捲畫面
+  if (e.cancelable) e.preventDefault(); dgMove(t.clientX, t.clientY);
+}, { passive: false });
+document.addEventListener('touchend', e => { if (!dg.touch || !dg.st) return; if (dg.st === 2 && e.cancelable) e.preventDefault(); dgEnd(false); }, { passive: false });
+document.addEventListener('touchcancel', () => { if (dg.touch && dg.st) dgEnd(true); });
+document.addEventListener('contextmenu', e => { if (dg.st || (e.target.closest && e.target.closest('.ses .nm[data-dg]') && matchMedia('(pointer:coarse)').matches)) e.preventDefault(); });
+document.addEventListener('click', e => { if (Date.now() - dg.endAt < 350) { e.stopPropagation(); e.preventDefault(); } }, true);   // 拖完放開那一下不算點擊
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && dg.st) dgEnd(true); });
 function chipTap(name, ds, cls){
   const tk = termKey(ds), c = cache.get(stuKey(name, tk));
   const go = d => { const l = d.lessons.find(x => x.date === ds && x.cls === cls); if (!l) return say(name + ' 這堂的資料有變，已更新畫面', 'info'); lessonActions(name, l, null, true); };
@@ -2088,6 +2234,7 @@ function personSheet(name){
   let body = '<div class="stats cash"><div><b>$' + money(x.pay) + '</b><span>' + mo + ' 月試算薪資</span></div><div><b>' + (Math.round(x.minutes / 6) / 10) + '</b><span>打卡時數</span></div><div><b>' + (Math.round(plan / 6) / 10) + '</b><span>排班時數</span></div></div>';
   body += '<div class="group" style="margin-top:12px"><div class="row"><span class="main">出勤 ' + x.days + ' 天・時薪 ' + x.rate + '</span>' + (x.lateN ? '<span class="tag bad">遲到 ' + x.lateN + ' 次・共 ' + x.lateMin + ' 分</span>' : '<span class="tag ok">沒有遲到</span>') + '</div>' +
     (x.open ? '<div class="row"><span class="main" style="color:var(--warn,#c93400)">缺下班卡 ' + x.open + ' 天<small>那幾天不計工時，請本人送補登</small></span></div>' : '') + '</div>';
+  body += infoBlock(st);
   if (fx.length) body += '<div class="sub" style="margin-top:14px"><h3>補登申請</h3></div><div class="group">' + fx.map(f => '<div class="row"><span class="main">' + md(f.date) + ' ' + esc(f.type) + ' ' + esc(f.time) + '<small>' + esc(f.reason) + '</small></span><span class="tag ' + (f.status === '核准' ? 'ok' : f.status === '待確認' ? 'warn' : 'bad') + '">' + esc(f.status) + '</span></div>').join('') + '</div>';
   body += '<div class="sub" style="margin-top:14px"><h3>' + mo + ' 月排班（' + sh.length + ' 堂）</h3></div><div class="group">' + (sh.length ? sh.map(o => '<div class="row slim' + (o.ds < D.today ? ' off' : '') + '"><span class="main">' + md(o.ds) + '（' + wdOf(o.ds) + '）<small>' + esc(o.s.note || '') + '</small></span><span class="time">' + esc(o.s.start) + '–' + esc(o.s.end) + '</span></div>').join('') : '<div class="row empty">這個月沒有排班</div>') + '</div>';
   if (D.punches) { const DL = dayLog(name);
@@ -2098,7 +2245,49 @@ function personSheet(name){
   else body += '<div class="hint">每天幾點上下班、哪一天遲到的明細，下一版後台更新後會列在這裡。</div>';
   if (st) body += '<button class="ghostbtn" type="button" data-pe>改時薪、重設密碼</button>';
   const bg = openSheet(name, body, null);
-  bg.addEventListener('click', e => { if (e.target.closest('[data-pe]')) { bg.querySelector('[data-x]').click(); setTimeout(() => editStaff(name), 220); } });
+  bg.addEventListener('click', e => {
+    if (e.target.closest('[data-pe]')) { bg.querySelector('[data-x]').click(); setTimeout(() => editStaff(name), 220); }
+    if (e.target.closest('[data-info]')) { bg.querySelector('[data-x]').click(); setTimeout(() => staffInfoSheet(name, () => personSheet(name)), 220); }
+  });
+}
+// 老師的詳細資料（電話、LINE、銀行帳號⋯）。只有新版後台會給 info，沒有就整塊不顯示
+const INFO = [['tel', '電話', 'tel', '0912 345 678'], ['line', 'LINE ID', 'text', ''], ['email', 'Email', 'email', '打卡確認信也寄到這裡'], ['bank', '銀行', 'text', '例：822 中國信託'], ['acct', '銀行帳號', 'text', '只填數字'], ['since', '到職日', 'date', ''], ['note', '備註', 'text', '例：週三、週五可排']];
+function infoBlock(st){
+  if (!st || !st.info) return '';
+  const i = st.info, rows = [], tel = String(i.tel || '').replace(/[^\d+]/g, '');
+  if (i.tel) rows.push('<a class="row" href="tel:' + esc(tel) + '"><span class="main">' + esc(i.tel) + '<small>電話</small></span><span class="add">' + ICON('phone') + '撥打</span></a>');
+  if (i.line) rows.push('<button class="row" type="button" data-copy="' + esc(i.line) + '"><span class="main">' + esc(i.line) + '<small>LINE ID</small></span><span class="add">複製</span></button>');
+  if (st.email) rows.push('<button class="row" type="button" data-copy="' + esc(st.email) + '" data-cn="Email"><span class="main">' + esc(st.email) + '<small>Email</small></span><span class="add">複製</span></button>');
+  if (i.acct) rows.push('<button class="row" type="button" data-copy="' + esc(String(i.acct).replace(/[^\d]/g, '')) + '" data-cn="銀行帳號"><span class="main"><span class="acct">' + esc(i.acct) + '</span><small>' + esc(i.bank || '銀行帳號') + '</small></span><span class="add">複製</span></button>');
+  else if (i.hid) rows.push('<div class="row"><span class="main" style="color:var(--mute)">銀行帳號讀取中⋯<small>' + esc(i.bank || '銀行帳號') + '</small></span></div>');
+  else if (i.bank) rows.push('<div class="row"><span class="main">' + esc(i.bank) + '<small>銀行（帳號還沒填）</small></span></div>');
+  if (i.since) rows.push('<div class="row"><span class="main">' + esc(i.since.replace(/-/g, '/')) + '<small>到職日</small></span></div>');
+  if (i.note) rows.push('<div class="row"><span class="main">' + esc(i.note) + '<small>備註</small></span></div>');
+  return '<div class="sub" style="margin-top:14px"><h3>詳細資料</h3>' + (rows.length ? '<button class="add" type="button" data-info>編輯</button>' : '') + '</div><div class="group">' +
+    (rows.length ? rows.join('') : '<button class="row" type="button" data-info><span class="main" style="color:var(--blue)">電話、銀行帳號還沒填，點這裡補上</span></button>') + '</div>';
+}
+function staffInfoSheet(name, after){
+  const st = D.staff.find(x => x.name === name); if (!st || !st.info) return;
+  const cur = Object.assign({}, st.info, { email: st.email || '' });
+  const body = '<div class="form">' + INFO.map(f => '<label class="f"><span>' + f[1] + '</span><input id="si_' + f[0] + '" type="' + f[2] + '"' +
+    (f[0] === 'acct' ? ' inputmode="numeric" autocomplete="off"' : f[0] === 'email' ? ' inputmode="email" autocapitalize="off" autocomplete="off"' : f[0] === 'tel' ? ' inputmode="tel" autocomplete="off"' : ' autocomplete="off"') +
+    ' value="' + esc(cur[f[0]] || '') + '" placeholder="' + esc(cur.hid && f[0] === 'acct' ? '讀取中，先不要改' : f[3]) + '"></label>').join('') + '</div>' +
+    '<div class="hint">這些資料只有後台看得到，助教的打卡頁不會出現。銀行帳號發薪水時可以直接複製。</div>' +
+    (D.open ? '<div class="hint" style="color:var(--bad)">測試模式開著，後台不用密碼就進得來。真的銀行帳號等關掉測試模式再填。</div>' : '');
+  const bg = openSheet(name + '・詳細資料', body, async b => {
+    const v = {}; INFO.forEach(f => { v[f[0]] = b.querySelector('#si_' + f[0]).value.trim(); });
+    if (v.tel && !/^[0-9+\-() #]{6,}$/.test(v.tel)) { say('電話只能填數字和 + - ( )', 'err'); throw 0; }
+    if (v.acct && !/^[0-9\- ]{4,}$/.test(v.acct)) { say('銀行帳號只能填數字和 -', 'err'); throw 0; }
+    if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) { say('Email 格式不對', 'err'); throw 0; }
+    const ch = {}; INFO.forEach(f => { if (v[f[0]] !== (cur[f[0]] || '') && !(cur.hid && f[0] === 'acct' && !v.acct)) ch[f[0]] = v[f[0]]; });
+    if (!Object.keys(ch).length) { if (after) setTimeout(after, 240); return; }
+    const p = run('adminStaff', 'info', name, ch);
+    const tm = after ? setTimeout(after, 240) : 0;
+    // 沒存到：畫面會還原。明細還沒重開就不開，已經重開就關掉，免得上面留著沒存成功的內容
+    p.catch(() => { clearTimeout(tm); const o = document.querySelector('.sheetbg [data-info]'); if (o) o.closest('.sheetbg').querySelector('[data-x]').click(); });
+    await p;
+  });
+  bg.addEventListener('click', e => { if (after && (e.target === bg || e.target.closest('[data-x]'))) setTimeout(after, 240); });
 }
 function openSheet(title, body, onSave, onDel){
   const bg = document.createElement('div');
@@ -2185,6 +2374,7 @@ function editStaff(name){
   let body = '<div class="form"><label class="f"><span>時薪</span><input id="eRate" type="number" inputmode="numeric" min="205" value="' + s.rate + '"></label>' +
     (V2() ? '<label class="f"><span>通知信箱</span><input id="eMail" type="email" inputmode="email" autocapitalize="off" autocomplete="off" value="' + esc(s.email || '') + '" placeholder="打卡確認信寄到這裡"></label>' : '') +
     '</div><div class="hint">2027 年起基本工資時薪 205 元。' + (V2() ? '信箱填了，本人打卡、補登結果、班表有改都會收到信。' : '') + '</div>';
+  if (s.info) body += '<div class="group" style="margin-top:18px"><button class="row" type="button" data-sinfo><span class="main">詳細資料<small>' + (s.info.acct || s.info.hid || s.info.tel ? [s.info.tel ? '電話' : '', s.info.acct || s.info.hid ? '銀行帳號' : ''].filter(Boolean).join('、') + '已填' : '電話、LINE、銀行帳號、到職日') + '</small></span><svg class="i chev"><use href="#i-next"/></svg></button></div>';
   body += '<div class="group" style="margin-top:18px">' +
     '<button class="row" type="button" data-sa="pin"><span class="main">重設密碼<small>' + (V2() ? '產生一組臨時密碼，私訊給本人，登入後要改成自己的' : '產生新的 4 位數密碼，私訊給本人') + '</small></span></button>' +
     '<button class="row" type="button" data-sa="device"><span class="main">解除手機綁定<small>換手機時用，下次登入會綁新手機</small></span></button>' +
@@ -2197,6 +2387,7 @@ function editStaff(name){
     if (em && ev !== (s.email || '')) await run('adminStaff', 'email', name, ev);
   });
   bg.addEventListener('click', async e => {
+    if (e.target.closest('[data-sinfo]')) { bg.querySelector('[data-x]').click(); setTimeout(() => staffInfoSheet(name), 220); return; }
     const b = e.target.closest('[data-sa]'); if (!b) return;
     const a = b.dataset.sa;
     const q = { pin: '重設 ' + name + ' 的密碼？舊密碼會馬上失效。', device: '解除 ' + name + ' 的手機綁定？', off: '停用 ' + name + '？', on: '重新啟用 ' + name + '？' }[a];
@@ -2228,7 +2419,7 @@ $('pane').addEventListener('input', e => {
   if (e.target.id === 'stuQ') { stuQ = e.target.value.trim(); drawKeep(); }
   if (e.target.id === 'payQ') { payQs = e.target.value.trim(); drawKeep(); }
 });
-document.addEventListener('click', e => { const cp = e.target.closest('[data-copy]'); if (cp) { navigator.clipboard && navigator.clipboard.writeText(cp.dataset.copy).then(() => say('已複製 LINE ID', 'ok')).catch(() => {}); } });
+document.addEventListener('click', e => { const cp = e.target.closest('[data-copy]'); if (cp) { navigator.clipboard && navigator.clipboard.writeText(cp.dataset.copy).then(() => say('已複製' + (cp.dataset.cn || ' LINE ID'), 'ok')).catch(() => {}); } });
 document.addEventListener('click', e => { const sw = e.target.closest('#setAbs, #setMail'); if (sw) sw.setAttribute('aria-pressed', sw.getAttribute('aria-pressed') !== 'true'); });
 $('pane').addEventListener('click', e => {
   const t = e.target;
