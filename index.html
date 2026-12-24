@@ -513,7 +513,7 @@ function drawRoll(){
   } else {
     $('stuList').innerHTML = r.students.map((s, i) => {
       const low = s.remain <= 2;
-      return '<div class="stu"><div class="nm"><b>' + esc(s.name) + '</b><span class="tag ' + (s.remain <= 0 ? 'bad' : low ? 'warn' : '') + '">剩 ' + esc(s.remain) + ' 堂</span></div>' +
+      return '<div class="stu"><div class="nm"><b>' + esc(s.name) + (s.makeup ? ' <span class="tag warn">補課</span>' : '') + '</b><span class="tag ' + (s.remain <= 0 ? 'bad' : low ? 'warn' : '') + '">剩 ' + esc(s.remain) + ' 堂</span></div>' +
         '<div class="tri" data-i="' + i + '">' + [['出席','check'],['請假','moon'],['缺席','x']].map(([v, ic]) =>
           '<button type="button" data-s="' + v + '" aria-pressed="' + (marks[s.name] === v) + '">' + ICON(ic) + v + '</button>').join('') + '</div></div>';
     }).join('');
