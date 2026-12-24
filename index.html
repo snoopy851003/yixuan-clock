@@ -180,7 +180,56 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em}
 .card h3{font-size:13px;font-weight:400;color:var(--mute);text-transform:uppercase;margin:12px 0 2px}
 .list li{border-top:.5px solid rgba(60,60,67,.29)}
 .tag{border-radius:6px;padding:2px 8px}
-.month b{font-size:17px;font-weight:600}
+.month b{font-size:17px;font-weight:600;min-width:7.4em;text-align:center}
+/* 月份切換：箭頭貼在月份兩邊，圓形按鈕 */
+.month{justify-content:center;gap:10px}
+.month .ghost,.head .ghost{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;background:rgba(118,118,128,.14);color:var(--ink);justify-content:center;flex:none;position:relative}
+.month .ghost::after,.head .ghost::after{content:"";position:absolute;inset:-5px}
+.month .ghost svg.i,.head .ghost svg.i{width:17px;height:17px;stroke-width:2.6}
+.month .ghost:hover,.head .ghost:hover{opacity:1;background:rgba(118,118,128,.24)}
+.head{margin-left:0;gap:12px}
+/* 每日出勤：右邊是當天時數和薪水 */
+.list .pay{text-align:right;line-height:1.25;flex:none}
+.list .pay b{display:block;font-size:16px;font-weight:600}
+.list .pay small{font-size:12px;color:var(--mute)}
+.list .t small{display:block;font-size:12px;color:var(--mute)}
+/* 自己做的日期、時間選擇 */
+.field{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 14px;border-radius:12px;background:var(--card);box-shadow:var(--sh);font-size:16px;text-align:left}
+.field svg.i{width:19px;height:19px;color:var(--mute)}
+.field .ph{color:var(--mute)}
+.pkbg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:center}
+.pkbg[hidden]{display:none}
+.pk{width:100%;max-width:480px;background:var(--bg);border-radius:18px 18px 0 0;padding:6px 16px calc(18px + env(safe-area-inset-bottom));animation:pkup .2s ease-out}
+@keyframes pkup{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.pkhead{display:flex;align-items:center;justify-content:space-between;min-height:50px}
+.pkhead b{font-size:17px;font-weight:600}
+.pkhead button{color:var(--blue);font-size:17px;padding:0 4px}
+.pkhead .pkok{font-weight:600}
+.pkcal{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:10px 10px 12px}
+.pkw,.pkg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.pkw span{font-size:12px;color:var(--mute);padding:6px 0 4px}
+.pkg button{min-height:42px;border-radius:50%;font-size:17px;font-variant-numeric:tabular-nums;aspect-ratio:1;justify-self:center;width:42px}
+.pkg button:disabled{color:#c7c7cc;cursor:default}
+.pkg button.today{color:var(--blue);font-weight:600}
+.pkg button.on{background:var(--ink);color:#fff;font-weight:600}
+.pkquick{display:flex;gap:8px;margin:0 0 12px}
+.pkquick button{flex:1;min-height:40px;border-radius:10px;background:var(--card);box-shadow:var(--sh);font-size:15px}
+.pkquick button[aria-pressed=true]{background:var(--ink);color:#fff}
+.wheels{position:relative;display:flex;justify-content:center;align-items:center;gap:2px;height:220px;background:var(--card);border-radius:16px;box-shadow:var(--sh);overflow:hidden}
+.wheel{height:220px;width:92px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:88px 0;position:relative;z-index:1}
+.wheel::-webkit-scrollbar{display:none}
+.wheel button{display:block;width:100%;height:44px;min-height:44px;scroll-snap-align:center;font-size:23px;font-variant-numeric:tabular-nums;color:#aeaeb2}
+.wheel button.on{color:var(--ink);font-weight:600}
+.wheels .colon{font-size:23px;font-weight:600;position:relative;z-index:1}
+.wband{position:absolute;left:16px;right:16px;top:88px;height:44px;border-radius:10px;background:rgba(118,118,128,.12);pointer-events:none}
+.wheels::before,.wheels::after{content:"";position:absolute;left:0;right:0;height:70px;z-index:2;pointer-events:none}
+.wheels::before{top:0;background:linear-gradient(#fff,rgba(255,255,255,0))}
+.wheels::after{bottom:0;background:linear-gradient(rgba(255,255,255,0),#fff)}
+/* 點名：今天這堂 */
+.rollhead{display:flex;align-items:baseline;gap:8px;margin:0 4px}
+.rollhead b{font-size:19px;font-weight:600}
+.rollhead span{font-size:14px;color:var(--mute)}
+.linkbtn{color:var(--blue);font-size:15px;min-height:40px;align-self:center}
 /* 表單 */
 label{font-size:13px;margin:16px 4px 6px}
 input,select,textarea{border:0;border-radius:12px;background:var(--card);box-shadow:var(--sh)}
@@ -279,8 +328,10 @@ input,select,textarea{border:0;border-radius:12px;background:var(--card);box-sha
 
   <section id="vRoll" hidden>
     <div class="head"><button class="ghost" type="button" data-back><svg class="i"><use href="#i-back"/></svg></button><h2>上課點名</h2><span class="mute" id="rollDate"></span></div>
+    <div class="rollhead" id="rollHead"></div>
     <div class="classes" id="classes"></div>
     <div class="card" id="rollCard"><div id="stuList"></div></div>
+    <button type="button" class="linkbtn" id="rollAll"></button>
     <div class="bar">
       <div class="sum" id="rollSum"></div>
       <button class="primary" type="button" id="rollSend"><svg class="i"><use href="#i-check"/></svg><span id="rollSendTxt">送出點名</span></button>
@@ -291,9 +342,9 @@ input,select,textarea{border:0;border-radius:12px;background:var(--card);box-sha
     <div class="head"><button class="ghost" type="button" data-back="vHist"><svg class="i"><use href="#i-back"/></svg></button><h2>補登申請</h2></div>
     <div class="mute">送出後要 Alvin 確認，才會算進工時。</div>
     <form id="fixForm">
-      <label for="fDate">日期</label><input type="date" id="fDate" required>
+      <label>日期</label><button type="button" class="field" id="fDateBtn"><span id="fDateTxt"></span><svg class="i"><use href="#i-cal"/></svg></button><input type="hidden" id="fDate">
       <label>類型</label><div class="seg2" id="fType"><button type="button" aria-pressed="true" data-v="上班">上班</button><button type="button" aria-pressed="false" data-v="下班">下班</button></div>
-      <label for="fTime">實際時間</label><input type="time" id="fTime" required>
+      <label>實際時間</label><button type="button" class="field" id="fTimeBtn"><span id="fTimeTxt" class="ph">點這裡選時間</span><svg class="i"><use href="#i-next"/></svg></button><input type="hidden" id="fTime">
       <label for="fReason">原因</label><textarea id="fReason" rows="3" required placeholder="例：手機沒電，16:00 已經到畫室"></textarea>
       <button class="primary" type="submit">送出申請</button>
     </form>
@@ -309,6 +360,7 @@ input,select,textarea{border:0;border-radius:12px;background:var(--card);box-sha
     </form>
   </section>
 </main>
+<div class="pkbg" id="pk" hidden><div class="pk" role="dialog" aria-modal="true"><div class="pkhead"><button type="button" id="pkCancel">取消</button><b id="pkTitle"></b><button type="button" class="pkok" id="pkOk">完成</button></div><div id="pkBody"></div></div></div>
 <div class="msg" id="msg" role="status"></div>
 <script>
 {
@@ -466,15 +518,28 @@ async function loadHist(){
       '<div><b>' + Number(h.pay).toLocaleString() + '</b><span>試算薪資</span></div>' +
       '<div><b>' + esc(h.lateN) + '</b><span>遲到次數</span></div>';
     $('hNote').textContent = '工時按上下班打卡算到分鐘，乘以時薪 ' + h.rate + ' 元。' + (h.lateMin ? '本月遲到共 ' + h.lateMin + ' 分鐘，這段不算工時。' : '');
+    // 跟後台同一套算法：當天的打卡加上已核准的補登，上班配下一筆下班
+    const mins = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
     const days = {};
-    h.punches.forEach(p => (days[p.date] = days[p.date] || []).push(p));
-    const keys = Object.keys(days).sort().reverse();
+    h.punches.forEach(p => (days[p.date] = days[p.date] || []).push({ type: p.type, time: p.time, late: p.late }));
+    h.fixes.forEach(f => { if (f.status === '核准') (days[f.date] = days[f.date] || []).push({ type: f.type, time: f.time, late: 0, fix: true }); });
     const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' }).format(new Date());
-    $('hList').innerHTML = keys.length ? keys.map(d => {
-      const ps = days[d], i = ps.find(p => p.type === '上班'), o = [...ps].reverse().find(p => p.type === '下班');
-      const late = i && i.late > 0, on = i && !o && d === today && ps[ps.length - 1].type === '上班';
-      return '<li><span class="d">' + esc(+d.slice(5, 7) + '/' + +d.slice(8)) + '</span><span class="t">' + esc(i ? i.time : '--:--') + ' – ' + esc(o ? o.time : '--:--') + '</span>' +
-        (late ? '<span class="tag bad">遲到 ' + esc(i.late) + ' 分</span>' : on ? '<span class="tag ok">上班中</span>' : !o ? '<span class="tag warn">缺下班卡</span>' : '') + '</li>';
+    const asc = Object.keys(days).sort(); let cum = 0;
+    const info = {};
+    asc.forEach(d => {
+      const ev = days[d].sort((x, y) => mins(x.time) - mins(y.time)); let st = null, m = 0;
+      ev.forEach(e => { if (e.type === '上班') { if (st === null) st = mins(e.time); } else if (st !== null) { m += Math.max(0, mins(e.time) - st); st = null; } });
+      // 每天的薪水用累計去減，加起來才會剛好等於上面的本月薪資
+      const before = Math.round(cum / 60 * h.rate); cum += m;
+      info[d] = { ev, m, pay: Math.round(cum / 60 * h.rate) - before, open: st !== null };
+    });
+    const dur = m => (m >= 60 ? Math.floor(m / 60) + ' 小時' : '') + (m % 60 || m < 60 ? ' ' + (m % 60) + ' 分' : '');
+    $('hList').innerHTML = asc.length ? asc.slice().reverse().map(d => {
+      const x = info[d], i = x.ev.find(p => p.type === '上班'), o = [...x.ev].reverse().find(p => p.type === '下班');
+      const late = i && i.late > 0, on = x.open && d === today, fixed = x.ev.some(p => p.fix);
+      const tag = late ? '<span class="tag bad">遲到 ' + esc(i.late) + ' 分</span>' : on ? '<span class="tag ok">上班中</span>' : (x.open || !i) ? '<span class="tag warn">' + (i ? '缺下班卡' : '缺上班卡') + '</span>' : '';
+      const pay = on ? '<span class="pay"><small>下班後計算</small></span>' : x.m ? '<span class="pay"><b>$' + Number(x.pay).toLocaleString() + '</b><small>' + dur(x.m).trim() + '</small></span>' : '<span class="pay"><b>$0</b><small>不計工時</small></span>';
+      return '<li><span class="d">' + esc(+d.slice(5, 7) + '/' + +d.slice(8)) + '</span><span class="t">' + esc(i ? i.time : '--:--') + ' – ' + esc(o && !x.open ? o.time : '--:--') + (fixed ? '<small>含補登</small>' : '') + '</span>' + tag + pay + '</li>';
     }).join('') : '<li><span class="mute">這個月沒有紀錄</span></li>';
     $('hFixCard').hidden = !h.fixes.length;
     $('hFix').innerHTML = h.fixes.map(f => '<li><span class="d">' + esc(+f.date.slice(5, 7) + '/' + +f.date.slice(8)) + '</span><span class="t">' + esc(f.type + ' ' + f.time) + '</span><span class="tag ' + (f.status === '核准' ? 'ok' : f.status === '退回' ? 'bad' : 'warn') + '">' + esc(f.status) + '</span></li>').join('');
@@ -485,14 +550,65 @@ $('mPrev').addEventListener('click', () => { ym = shiftYm(ym, -1); loadHist(); }
 $('mNext').addEventListener('click', () => { ym = shiftYm(ym, 1); loadHist(); });
 
 /* 補登 */
+const WDS = ['日', '一', '二', '三', '四', '五', '六'];
+const ymd = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+const dayTxt = ds => { const d = new Date(ds + 'T12:00:00'), t = ymd(new Date()), y = new Date(); y.setDate(y.getDate() - 1);
+  return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日（' + WDS[d.getDay()] + '）' + (ds === t ? '・今天' : ds === ymd(y) ? '・昨天' : ''); };
+function setFixDate(ds){ $('fDate').value = ds; $('fDateTxt').textContent = dayTxt(ds); }
+function setFixTime(t){ $('fTime').value = t; $('fTimeTxt').textContent = t || '點這裡選時間'; $('fTimeTxt').className = t ? '' : 'ph'; }
+let pkDone = null;
+function pkOpen(title, html, done, needOk){
+  $('pkTitle').textContent = title; $('pkBody').innerHTML = html; $('pkOk').style.visibility = needOk ? 'visible' : 'hidden';
+  pkDone = done; $('pk').hidden = false;
+}
+function pkClose(){ $('pk').hidden = true; $('pkBody').innerHTML = ''; pkDone = null; }
+$('pkCancel').addEventListener('click', pkClose);
+$('pk').addEventListener('click', e => { if (e.target === $('pk')) pkClose(); });
+$('pkOk').addEventListener('click', () => { const f = pkDone; if (f) f(); pkClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pk').hidden) pkClose(); });
+// 日期：小月曆，點一下就選好。補登只會補過去的日子，未來的日期不能點
+function pickDate(cur, done){
+  let view = cur.slice(0, 7); const today = ymd(new Date());
+  const draw = () => {
+    const y = +view.slice(0, 4), m = +view.slice(5, 7), n = new Date(y, m, 0).getDate(), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+    let g = ''; for (let i = 0; i < lead; i++) g += '<span></span>';
+    for (let d = 1; d <= n; d++) { const ds = view + '-' + pad2(d); g += '<button type="button" data-d="' + ds + '" class="' + (ds === cur ? 'on' : ds === today ? 'today' : '') + '"' + (ds > today ? ' disabled' : '') + '>' + d + '</button>'; }
+    $('pkBody').innerHTML = '<div class="pkcal"><div class="month" style="margin-bottom:4px"><button class="ghost" type="button" data-pm="-1" aria-label="上個月"><svg class="i"><use href="#i-back"/></svg></button><b>' + y + ' 年 ' + m + ' 月</b>' +
+      '<button class="ghost" type="button" data-pm="1" aria-label="下個月"' + (shiftYm(view, 1) > today.slice(0, 7) ? ' disabled style="opacity:.3"' : '') + '><svg class="i"><use href="#i-next"/></svg></button></div>' +
+      '<div class="pkw">' + ['一', '二', '三', '四', '五', '六', '日'].map(w => '<span>' + w + '</span>').join('') + '</div><div class="pkg">' + g + '</div></div>';
+  };
+  pkOpen('選日期', '', null, false); draw();
+  $('pkBody').onclick = e => {
+    const p = e.target.closest('[data-pm]'); if (p && !p.disabled) { view = shiftYm(view, +p.dataset.pm); draw(); return; }
+    const b = e.target.closest('[data-d]'); if (b && !b.disabled) { done(b.dataset.d); pkClose(); }
+  };
+}
+// 時間：上下滑的滾輪，停在中間那格就是選到的
+function pickTime(cur, done){
+  const now = new Date(), hh = cur ? +cur.slice(0, 2) : now.getHours(), mm = cur ? +cur.slice(3, 5) : now.getMinutes();
+  const col = (id, n) => '<div class="wheel" id="' + id + '">' + Array.from({ length: n }, (_, i) => '<button type="button" data-n="' + i + '">' + pad2(i) + '</button>').join('') + '</div>';
+  pkOpen('選時間', '<div class="wheels"><div class="wband"></div>' + col('whH', 24) + '<span class="colon">:</span>' + col('whM', 60) + '</div>',
+    () => done(pad2(+$('whH').dataset.v) + ':' + pad2(+$('whM').dataset.v)), true);
+  $('pkBody').onclick = null;
+  [['whH', 24, hh], ['whM', 60, mm]].forEach(([id, n, v]) => {
+    const el = $(id);
+    const mark = () => { const i = Math.max(0, Math.min(n - 1, Math.round(el.scrollTop / 44))); if (el.dataset.v === String(i)) return; el.dataset.v = i; [...el.children].forEach((b, j) => b.classList.toggle('on', j === i)); };
+    el.addEventListener('scroll', mark, { passive: true });
+    el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) el.scrollTo({ top: b.dataset.n * 44, behavior: 'smooth' }); });
+    el.scrollTop = v * 44; el.dataset.v = ''; mark();
+  });
+}
+$('fDateBtn').addEventListener('click', () => pickDate($('fDate').value || ymd(new Date()), setFixDate));
+$('fTimeBtn').addEventListener('click', () => pickTime($('fTime').value, setFixTime));
 $('toFix').addEventListener('click', () => {
-  const d = new Date();
-  $('fDate').value = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  setFixDate(ymd(new Date())); setFixTime('');
   hush(); show('vFix');
 });
 $('fType').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; [...$('fType').children].forEach(x => x.setAttribute('aria-pressed', x === b)); });
 $('fixForm').addEventListener('submit', async e => {
-  e.preventDefault(); if (busy) return; busy = true;
+  e.preventDefault(); if (busy) return;
+  if (!$('fTime').value) { say('還沒選實際時間', 'err'); return; }
+  busy = true;
   const type = $('fType').querySelector('[aria-pressed=true]').dataset.v;
   try {
     const t = await call('requestFix', pin, deviceId, $('fDate').value, type, $('fTime').value, $('fReason').value);
@@ -522,12 +638,25 @@ $('pinForm').addEventListener('submit', async e => {
 
 /* 點名 */
 let roll = null, marks = {};
+let rollAllOn = false, rollAuto = false;
+const nowHM = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
 function drawRoll(){
-  const r = roll;
-  $('rollDate').textContent = +r.today.slice(5, 7) + '/' + +r.today.slice(8);
-  $('classes').innerHTML = r.classes.map(c => '<button type="button" data-c="' + esc(c.name) + '" aria-pressed="' + (c.name === r.cls) + '">' + esc(c.name) + (c.weekday ? '（' + esc(c.weekday) + '）' : '') + '</button>').join('');
+  const r = roll, wd = WDS[new Date(r.today + 'T12:00:00').getDay()];
+  // 只列今天有開的堂次；只有一堂就不用選，直接看到名單
+  const todays = r.classes.filter(c => String(c.weekday || '').indexOf(wd) >= 0).sort((a, b) => String(a.start).localeCompare(String(b.start)));
+  const isToday = todays.some(c => c.name === r.cls), c0 = r.classes.find(c => c.name === r.cls);
+  $('rollDate').textContent = +r.today.slice(5, 7) + '/' + +r.today.slice(8) + '（' + wd + '）';
+  const list = rollAllOn ? r.classes : todays;
+  $('classes').hidden = !rollAllOn && todays.length < 2;
+  $('classes').innerHTML = list.map(c => { const t = String(c.weekday || '').indexOf(wd) >= 0;
+    return '<button type="button" data-c="' + esc(c.name) + '" aria-pressed="' + (c.name === r.cls) + '">' + (t ? esc(c.start) + ' ' : '') + esc(c.name) + (t ? '' : '（週' + esc(c.weekday) + '）') + '</button>'; }).join('');
+  $('rollAll').hidden = !r.classes.length;
+  $('rollAll').textContent = rollAllOn ? '只看今天的課' : (todays.length ? '要點別的班' : '還是要點名，選班級');
+  const none = !todays.length && !rollAllOn;
+  $('rollHead').innerHTML = none ? '<b>今天沒有課</b>' : c0 ? '<b>' + (isToday ? '今天 ' + esc(c0.start) + '–' + esc(c0.end) + ' ' : '') + esc(r.cls) + '</b><span>' + r.students.length + ' 位' + (isToday ? '' : '・今天沒有這堂') + '</span>' : '';
+  $('rollCard').hidden = none; document.querySelector('#vRoll .bar').hidden = none;
   if (!r.students.length) {
-    $('stuList').innerHTML = '<p class="mute">' + (r.classes.length ? '這個班還沒有學生，請 Alvin 在試算表「學生」分頁新增。' : '還沒有班級，請 Alvin 在試算表「班級」分頁新增。') + '</p>';
+    $('stuList').innerHTML = '<p class="mute">' + (r.classes.length ? '這堂今天沒有排學生。學生的上課時段由後台安排。' : '還沒有班級，請 Alvin 在後台新增。') + '</p>';
   } else {
     $('stuList').innerHTML = r.students.map((s, i) => {
       const low = s.remain <= 2;
@@ -537,6 +666,11 @@ function drawRoll(){
     }).join('');
   }
   sumRoll();
+  // 一天有好幾堂（週六）：第一次進來自動跳到現在這堂或下一堂
+  if (rollAuto && todays.length > 1) {
+    rollAuto = false; const now = nowHM(), best = todays.find(c => String(c.end) > now) || todays[todays.length - 1];
+    if (best && best.name !== r.cls) loadRoll(best.name);
+  } else rollAuto = false;
 }
 function sumRoll(){
   const n = { 出席: 0, 請假: 0, 缺席: 0 }; let empty = 0;
@@ -553,7 +687,13 @@ async function loadRoll(cls){
     hush(); drawRoll();
   } catch (err) { say(err, 'err'); }
 }
-$('toRoll').addEventListener('click', () => { show('vRoll'); $('stuList').innerHTML = ''; $('classes').innerHTML = ''; loadRoll(''); });
+$('toRoll').addEventListener('click', () => {
+  show('vRoll'); $('stuList').innerHTML = ''; $('classes').innerHTML = ''; $('rollHead').innerHTML = ''; $('rollAll').hidden = true; rollAllOn = false;
+  // 先開自己今天排到的那堂；班表備註不是班級名稱時，後台會自己挑今天的課
+  const mine = cur && cur.schedule && cur.schedule.note ? String(cur.schedule.note) : '';
+  rollAuto = !mine; loadRoll(mine);
+});
+$('rollAll').addEventListener('click', () => { rollAllOn = !rollAllOn; drawRoll(); });
 $('classes').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) loadRoll(b.dataset.c); });
 $('stuList').addEventListener('click', e => {
   const b = e.target.closest('[data-s]'); if (!b) return;

@@ -179,7 +179,56 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em}
 .card h3{font-size:13px;font-weight:400;color:var(--mute);text-transform:uppercase;margin:12px 0 2px}
 .list li{border-top:.5px solid rgba(60,60,67,.29)}
 .tag{border-radius:6px;padding:2px 8px}
-.month b{font-size:17px;font-weight:600}
+.month b{font-size:17px;font-weight:600;min-width:7.4em;text-align:center}
+/* 月份切換：箭頭貼在月份兩邊，圓形按鈕 */
+.month{justify-content:center;gap:10px}
+.month .ghost,.head .ghost{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;background:rgba(118,118,128,.14);color:var(--ink);justify-content:center;flex:none;position:relative}
+.month .ghost::after,.head .ghost::after{content:"";position:absolute;inset:-5px}
+.month .ghost svg.i,.head .ghost svg.i{width:17px;height:17px;stroke-width:2.6}
+.month .ghost:hover,.head .ghost:hover{opacity:1;background:rgba(118,118,128,.24)}
+.head{margin-left:0;gap:12px}
+/* 每日出勤：右邊是當天時數和薪水 */
+.list .pay{text-align:right;line-height:1.25;flex:none}
+.list .pay b{display:block;font-size:16px;font-weight:600}
+.list .pay small{font-size:12px;color:var(--mute)}
+.list .t small{display:block;font-size:12px;color:var(--mute)}
+/* 自己做的日期、時間選擇 */
+.field{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 14px;border-radius:12px;background:var(--card);box-shadow:var(--sh);font-size:16px;text-align:left}
+.field svg.i{width:19px;height:19px;color:var(--mute)}
+.field .ph{color:var(--mute)}
+.pkbg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:center}
+.pkbg[hidden]{display:none}
+.pk{width:100%;max-width:480px;background:var(--bg);border-radius:18px 18px 0 0;padding:6px 16px calc(18px + env(safe-area-inset-bottom));animation:pkup .2s ease-out}
+@keyframes pkup{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.pkhead{display:flex;align-items:center;justify-content:space-between;min-height:50px}
+.pkhead b{font-size:17px;font-weight:600}
+.pkhead button{color:var(--blue);font-size:17px;padding:0 4px}
+.pkhead .pkok{font-weight:600}
+.pkcal{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:10px 10px 12px}
+.pkw,.pkg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.pkw span{font-size:12px;color:var(--mute);padding:6px 0 4px}
+.pkg button{min-height:42px;border-radius:50%;font-size:17px;font-variant-numeric:tabular-nums;aspect-ratio:1;justify-self:center;width:42px}
+.pkg button:disabled{color:#c7c7cc;cursor:default}
+.pkg button.today{color:var(--blue);font-weight:600}
+.pkg button.on{background:var(--ink);color:#fff;font-weight:600}
+.pkquick{display:flex;gap:8px;margin:0 0 12px}
+.pkquick button{flex:1;min-height:40px;border-radius:10px;background:var(--card);box-shadow:var(--sh);font-size:15px}
+.pkquick button[aria-pressed=true]{background:var(--ink);color:#fff}
+.wheels{position:relative;display:flex;justify-content:center;align-items:center;gap:2px;height:220px;background:var(--card);border-radius:16px;box-shadow:var(--sh);overflow:hidden}
+.wheel{height:220px;width:92px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:88px 0;position:relative;z-index:1}
+.wheel::-webkit-scrollbar{display:none}
+.wheel button{display:block;width:100%;height:44px;min-height:44px;scroll-snap-align:center;font-size:23px;font-variant-numeric:tabular-nums;color:#aeaeb2}
+.wheel button.on{color:var(--ink);font-weight:600}
+.wheels .colon{font-size:23px;font-weight:600;position:relative;z-index:1}
+.wband{position:absolute;left:16px;right:16px;top:88px;height:44px;border-radius:10px;background:rgba(118,118,128,.12);pointer-events:none}
+.wheels::before,.wheels::after{content:"";position:absolute;left:0;right:0;height:70px;z-index:2;pointer-events:none}
+.wheels::before{top:0;background:linear-gradient(#fff,rgba(255,255,255,0))}
+.wheels::after{bottom:0;background:linear-gradient(rgba(255,255,255,0),#fff)}
+/* 點名：今天這堂 */
+.rollhead{display:flex;align-items:baseline;gap:8px;margin:0 4px}
+.rollhead b{font-size:19px;font-weight:600}
+.rollhead span{font-size:14px;color:var(--mute)}
+.linkbtn{color:var(--blue);font-size:15px;min-height:40px;align-self:center}
 /* 表單 */
 label{font-size:13px;margin:16px 4px 6px}
 input,select,textarea{border:0;border-radius:12px;background:var(--card);box-shadow:var(--sh)}
@@ -327,6 +376,36 @@ a.row{color:inherit;text-decoration:none}
 .check[aria-pressed=true]{background:#34c759;border-color:#34c759;color:#fff}
 .main.plain{text-align:left;min-height:44px;padding:0;font-size:16px}
 .head .add{margin-left:auto}
+/* 第二層選單：學生（課程／繳費）、老師（出勤／薪水／排班／帳號） */
+.subtabs{display:flex;gap:24px;padding:0 6px;margin:-6px 0 -2px;border-bottom:.5px solid rgba(60,60,67,.18)}
+.subtabs button{min-height:42px;padding:0;font-size:16px;color:var(--mute);position:relative;white-space:nowrap}
+.subtabs button[aria-selected=true]{color:var(--ink);font-weight:600}
+.subtabs button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-.5px;height:2.5px;border-radius:2px;background:var(--ink)}
+.top .ghost.hb{width:38px;padding:0;justify-content:center}
+/* 學生個人月曆 */
+.scal2{display:grid;gap:14px}
+@media(min-width:760px){.scal2{grid-template-columns:1fr 1fr;align-items:start}}
+.scal{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:12px 8px 10px}
+.scal h4{margin:0 6px 6px;font-size:16px;font-weight:600}
+.sgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.sgrid .wd{text-align:center;font-size:12px;color:var(--mute);padding:2px 0 4px}
+.sc{min-height:54px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 0;line-height:1.15}
+.sc b{font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+.sc i{font-style:normal;font-size:11px;font-weight:600;white-space:nowrap;letter-spacing:-.02em}
+span.sc b{color:#aeaeb2;font-weight:400}
+.sc.today b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.sc.up{background:#fff;color:var(--ink);box-shadow:0 0 0 1px #d1d1d6 inset} .sc.up i{color:var(--mute);font-weight:500}
+.sc.ok{background:#dff5e5;color:#1f7a37}
+.sc.lv{background:#ffe1df;color:#d70015}
+.sc.lvmk{background:#fff;color:#b25000;box-shadow:0 0 0 2px #ff9f0a inset}
+.sc.mk{background:#ff9f0a;color:#fff}
+.sc.abs{background:#48484a;color:#fff}
+.sc.unm{background:#fff;color:#8a6100;box-shadow:0 0 0 2px #ffd60a inset}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 6px;font-size:13px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:5px;flex:none}
+.tagcol{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.form .f input.rof{color:var(--mute);pointer-events:none}
 
 .cal{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:8px}
 .cal-h,.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -465,6 +544,7 @@ button.mcard:active{background:#e5e5ea}
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
   <symbol id="i-sync" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></symbol>
 </svg>
 <main>
@@ -486,7 +566,8 @@ button.mcard:active{background:#e5e5ea}
     <div class="top">
       <img src="data:image/png;base64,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" alt="">
       <div class="t"><b>藝軒畫室</b><span>管理後台</span></div>
-      <button class="ghost" id="reload" type="button" aria-label="重新整理"><svg class="i"><use href="#i-sync"/></svg></button>
+      <button class="ghost hb" id="reload" type="button" aria-label="重新整理"><svg class="i"><use href="#i-sync"/></svg></button>
+      <button class="ghost hb" id="gear" type="button" aria-label="設定"><svg class="i"><use href="#i-gear"/></svg></button>
       <button class="ghost" id="logout" type="button"><svg class="i"><use href="#i-exit"/></svg>登出</button>
     </div>
     <div class="testbar" id="testBar" hidden><svg class="i"><use href="#i-alert"/></svg><span id="testTxt"></span><button type="button" id="testBack">切回畫室</button></div>
@@ -511,7 +592,7 @@ const WD = ['一','二','三','四','五','六','日'];
 const pad2 = n => String(n).padStart(2, '0');
 const hmm = m => Math.floor(m / 60) + ' 小時' + (m % 60 ? ' ' + (m % 60) + ' 分' : '');
 const money = n => Number(n || 0).toLocaleString('zh-TW');
-let token = store.get('yx_adm') || '', D = null, tab = 'home', schedMode = 'cal', ym = '', selDay = '';
+let token = store.get('yx_adm') || '', D = null, tab = 'home', ym = '', selDay = '';
 
 let inflight = 0;
 function busyMark(){ const r = $('reload'); if (r) r.classList.toggle('busy', inflight > 0); }
@@ -727,24 +808,37 @@ $('reload').onclick = () => { if (runN) return say('還在上傳，等轉圈停�
 $('testBack').onclick = () => run('adminLocation', 'studio');
 
 /* ---------- 畫面 ---------- */
-const TABS = [['home','今天'],['sched','行事曆'],['stu','學生'],['pay','繳費'],['more','更多']];
-const MORE = { fix: '補登申請', staff: '人員', month: '薪資', loc: '設定' };   // 收在「更多」裡的頁
+const TABS = [['home','今天'],['sched','行事曆'],['stu','學生'],['tea','老師']];
+// 第二層：點「學生」「老師」之後再選要看什麼
+const SUBS = { stu: [['stu','課程'],['pay','繳費']], tea: [['fix','出勤'],['month','薪水'],['week','排班'],['staff','帳號']] };
+const topOf = k => k === 'pay' ? 'stu' : (k === 'fix' || k === 'month' || k === 'week' || k === 'staff') ? 'tea' : k;
+const pendFix = () => D.fixes.filter(f => f.status === '待確認').length;
+let prevTab = 'home';
 function draw(){
-  const pend = D.fixes.filter(f => f.status === '待確認').length, top = MORE[tab] ? 'more' : tab;
-  $('tabs').innerHTML = TABS.map(([k, t]) => '<button type="button" role="tab" data-t="' + k + '" aria-selected="' + (top === k) + '">' + t + (k === 'more' && pend ? '<span class="badge">' + pend + '</span>' : '') + '</button>').join('');
+  const pend = pendFix(), top = topOf(tab);
+  $('tabs').innerHTML = TABS.map(([k, t]) => '<button type="button" role="tab" data-t="' + k + '" aria-selected="' + (top === k) + '">' + t + (k === 'tea' && pend ? '<span class="badge">' + pend + '</span>' : '') + '</button>').join('');
   $('testBar').hidden = !D.loc.test;
   $('testTxt').textContent = '目前打卡地點是測試地點「' + D.loc.name + '」';
-  const head = MORE[tab] ? '<div class="head"><button class="ghost" type="button" data-t="more" aria-label="回更多">' + ICON('back') + '</button><h2>' + MORE[tab] + '</h2></div>' : '';
-  $('pane').innerHTML = head + ({ home: paneHome, sched: paneSched, stu: paneStu, fix: paneFix, staff: paneStaff, month: paneMonth, loc: paneLoc, pay: panePay, more: paneMore })[tab]();
+  $('gear').setAttribute('aria-pressed', tab === 'loc');
+  let head = '';
+  if (tab === 'loc') head = '<div class="head"><button class="ghost" type="button" data-t="' + prevTab + '" aria-label="返回">' + ICON('back') + '</button><h2>設定</h2></div>';
+  else if (SUBS[top] && !(tab === 'stu' && stuName)) head = '<div class="subtabs" role="tablist">' + SUBS[top].map(([k, t]) => '<button type="button" role="tab" data-t="' + k + '" aria-selected="' + (tab === k) + '">' + t + (k === 'fix' && pend ? '<span class="badge">' + pend + '</span>' : '') + '</button>').join('') + '</div>';
+  $('pane').innerHTML = head + ({ home: paneHome, sched: paneSched, stu: paneStu, fix: paneFix, staff: paneStaff, month: paneMonth, loc: paneLoc, pay: panePay, week: paneWeekly })[tab]();
 }
 function goTab(k){
+  if (k === 'more' || k === 'tea') k = 'fix';
   if (k === 'stu' && tab === 'stu') { stuName = ''; stuD = null; }
-  if (k === 'sched') schedMode = 'cal';
+  if (k === 'loc' && tab !== 'loc') prevTab = tab;
   tab = k;
   if (tab === 'pay') syncPays();
   draw(); window.scrollTo(0, 0);
 }
-$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) goTab(b.dataset.t); });
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; const k = b.dataset.t;
+  // 已經在「學生」「老師」裡面，再點一次上面的分頁不換頁（學生資料頁例外：回名單）
+  if (topOf(tab) === k && SUBS[k] && !(tab === 'stu' && stuName)) { window.scrollTo(0, 0); return; }
+  if (k === 'stu') { stuName = ''; stuD = null; stuFrom = null; }   // 從上面點「學生」一律回名單
+  goTab(k); });
+$('gear').addEventListener('click', () => goTab(tab === 'loc' ? prevTab : 'loc'));
 const staffOn = () => D.staff.filter(s => s.on).map(s => s.name);
 const COLORS = ['#007aff','#ff9f0a','#34c759','#af52de','#ff2d55','#5ac8fa','#a2845e'];
 const colorOf = n => { const all = D.staff.map(s => s.name).concat(D.teachers || []); const i = all.indexOf(n); return i < 0 ? '#8e8e93' : COLORS[i % COLORS.length]; };
@@ -832,7 +926,6 @@ function makeupLists(){
       '<small>' + md(p.date) + '（' + wdOf(p.date) + '）' + esc(p.cls) + ' 請假・已等 ' + p.wait + ' 天' + (p.deadline ? '・期限 ' + md(p.deadline) : '') + '</small></span>' + (p.late ? '<span class="tag bad">已過期限</span>' : '<span class="add">排補課</span>') + '</button>').join('') : '<div class="row empty">都排好了</div>') + '</div></div></div>';
 }
 function paneSched(){
-  if (schedMode === 'week') return paneWeekly();
   const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
   if (!selDay || (calMode === 'month' && selDay.slice(0, 7) !== ym)) selDay = D.today.slice(0, 7) === ym ? D.today : ym + '-01';
   if (!wk) wk = wkOf(D.today);
@@ -874,15 +967,14 @@ function paneSched(){
   }
   h += makeupLists();
   h += '<div class="hint">點學生名字可以請假、把這堂改到別天上，或以後固定換時段。橘色是來補課的，劃掉的是請假。點每堂課最上面那一列可以換老師。</div>';
-  h += '<button class="ghostbtn" type="button" data-m="week">改每週固定班表</button>';
+  h += '<button class="ghostbtn" type="button" data-t="week">改每週固定班表</button>';
   return h;
 }
 const warmed = {};
 function needTerms(tks){ const now = termKey(D.today); tks.forEach(tk => { if (tk !== now && !warmed[tk]) { warmed[tk] = 1; warm(tk); } }); }
 function paneWeekly(){
   const todayWd = wdOf(D.today);
-  let h = '<div class="head"><button class="ghost" type="button" data-m="cal" aria-label="回行事曆">' + ICON('back') + '</button><h2>每週固定班表</h2></div>' +
-    '<div class="hint" style="margin:-8px 4px 0">每週都一樣的課。這裡改了，之後每一週都會跟著變；只改某一天請回行事曆點那一天。</div><div class="weekgrid">';
+  let h = '<div class="hint" style="margin:0 4px">每週固定誰上哪一堂。這裡改了，之後每一週都會跟著變；只改某一天請到「行事曆」點那一天。</div><div class="weekgrid">';
   WD.forEach(w => {
     const list = D.week.filter(x => x.v[0] === w).sort((a, b) => a.v[2].localeCompare(b.v[2]));
     h += '<div class="group"><div class="dayhead' + (w === todayWd ? ' today' : '') + '"><b>星期' + w + '</b><button class="add" type="button" data-new="week" data-wd="' + w + '">' + ICON('plus') + '新增</button></div>';
@@ -912,7 +1004,7 @@ function paneHome(){
   const unpaid = payCur && !payCur.loading ? payCur.list.filter(x => !x.paid) : [];
   if (unpaid.length) item('warn', unpaid.length + ' 位這期還沒繳費', esc(termLabel(payCur.term)), 'data-gopay');
   const late = D.ym === D.today.slice(0, 7) ? (D.month || []).filter(x => x.lateN > 0) : [];
-  if (late.length) item('warn', '這個月有人遲到', late.map(x => esc(x.name) + ' ' + x.lateN + ' 次').join('、'), 'data-t="month"');
+  if (late.length) item('warn', '這個月有人遲到', late.map(x => esc(x.name) + ' ' + x.lateN + ' 次').join('、'), 'data-t="fix"');
   let h = '<div class="hello">' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日　星期' + wdOf(D.today) + '</div>';
   h += '<div class="sub"><h3>要處理的事</h3></div><div class="group">' + (todo.length ? todo.join('') : '<div class="row empty">目前沒有要處理的事</div>') + '</div>';
   const tk = termKey(D.today), miss = termMiss(tk);
@@ -922,12 +1014,6 @@ function paneHome(){
   for (let i = 1; i <= 7 && !nx; i++) { const x = dAdd(D.today, i); if (sesOf(x).length || dayLessons(x).length) nx = x; }
   if (nx) h += dayBlock(nx, '下一個上課日　' + md(nx) + '（' + wdOf(nx) + '）');
   return h;
-}
-function paneMore(){
-  const pend = D.fixes.filter(f => f.status === '待確認').length;
-  const row = (attr, t, sub, badge) => '<button class="row tall" type="button" ' + attr + '><span class="main">' + t + '<small>' + sub + '</small></span>' + (badge ? '<span class="badge">' + badge + '</span>' : '') + '<svg class="i chev"><use href="#i-next"/></svg></button>';
-  return '<div class="group">' + row('data-t="fix"', '補登申請', '助教忘記打卡，在這裡核准或退回', pend) + row('data-t="month"', '薪資', '每位助教這個月的工時、遲到和薪資') + row('data-t="staff"', '人員', '助教名單、時薪、重設密碼') + '</div>' +
-    '<div class="group">' + row('data-wkmode', '每週固定班表', '每個星期固定誰上哪一堂') + row('data-t="loc"', '設定', '打卡地點、學費單價、請假規則') + '</div>';
 }
 // 這天有開課、但時間內沒有任何老師或助教的時段
 function openSessions(ds, list){
@@ -1171,20 +1257,48 @@ function drawKeep(){
   if (id) { const el = $(id); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} } }
 }
 
+// 一堂課在月曆上是哪一種顏色
+const lesKind = l => l.makeup ? (l.status === '出席' ? 'ok' : l.status === '缺席' ? 'abs' : l.status === '未點名' ? 'unm' : 'mk')
+  : l.status === '出席' ? 'ok' : (l.status === '請假' || l.makeupInfo) ? (l.makeupInfo ? 'lvmk' : 'lv') : l.status === '缺席' ? 'abs' : l.status === '未點名' ? 'unm' : 'up';
+const lesWord = l => { const k = lesKind(l); return l.makeup ? '補課' : k === 'ok' ? '出席' : k === 'lv' ? '請假' : k === 'lvmk' ? (l.done ? '已補' : '已排補') : k === 'abs' ? '缺席' : k === 'unm' ? '沒點名' : (l.time || '').slice(0, 5); };
+const LEGEND = '<div class="legend"><span><i style="background:#dff5e5"></i>出席</span><span><i style="background:#ffe1df"></i>請假，還沒補</span><span><i style="box-shadow:0 0 0 2px #ff9f0a inset"></i>請假，已排補課</span><span><i style="background:#ff9f0a"></i>補課那天</span><span><i style="background:#48484a"></i>缺席</span><span><i style="background:#fff;box-shadow:0 0 0 1px #c7c7cc inset"></i>還沒上</span></div>';
+function stuCal(s){
+  const t = s.term, mons = [];
+  for (let y = +t.start.slice(0, 4), m = +t.start.slice(5, 7); y * 12 + m <= +t.end.slice(0, 4) * 12 + +t.end.slice(5, 7); m === 12 ? (y++, m = 1) : m++) mons.push([y, m]);
+  return '<div class="scal2">' + mons.map(([y, m]) => {
+    const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, n = new Date(y, m, 0).getDate();
+    let g = WD.map(w => '<span class="wd">' + w + '</span>').join('');
+    for (let i = 0; i < lead; i++) g += '<span></span>';
+    for (let d = 1; d <= n; d++) {
+      const ds = y + '-' + pad2(m) + '-' + pad2(d), i = s.lessons.findIndex(l => l.date === ds), l = s.lessons[i], td = ds === D.today ? ' today' : '';
+      g += l ? '<button type="button" class="sc ' + lesKind(l) + td + '" data-les="' + i + '" aria-label="' + md(ds) + ' ' + esc(l.cls) + ' ' + esc(l.status) + (subText(l) ? '・' + esc(subText(l)) : '') + '"><b>' + d + '</b><i>' + esc(lesWord(l)) + '</i></button>'
+             : '<span class="sc' + td + '"><b>' + d + '</b></span>';
+    }
+    return '<div class="scal"><h4>' + m + ' 月</h4><div class="sgrid">' + g + '</div></div>';
+  }).join('') + '</div>';
+}
 function paneStuDetail(){
-  const s = stuD, t = s.term, b = s.bill;
+  const s = stuD, t = s.term, b = s.bill, L = s.lessons;
   let h = '<div class="head"><button class="ghost" type="button" data-stuback aria-label="返回">' + ICON('back') + '</button><h2>' + esc(s.name) + '</h2><button class="add" type="button" data-stuedit>編輯資料</button></div>';
   const rec = D.students.find(x => x.v[0] === s.name);
   h += '<div class="hint" style="margin:-10px 4px 0">' + esc(s.slotLabel ? '目前上課時段：' + s.slotLabel : '還沒設上課時段') + (s.on ? '' : '・已停用') + (Array.isArray(D.stuHead) || !s.contact ? '' : '・' + esc(s.contact)) + '</div>';
-  h += '<div class="stats"><div><b>' + s.used + '</b><span>已上（累計）</span></div><div><b>' + s.paid + '</b><span>已繳堂數</span></div><div><b style="color:' + (s.left <= D.lowLeft ? 'var(--bad)' : 'inherit') + '">' + s.left + '</b><span>剩餘</span></div></div>';
   h += '<div class="month"><button class="ghost" type="button" data-sterm="-1" aria-label="上一期">' + ICON('back') + '</button><b>' + esc(t.label) + '</b><button class="ghost" type="button" data-sterm="1" aria-label="下一期">' + ICON('next') + '</button></div>';
+  // 只算這一期，數字才對得上下面的月曆
+  const nDone = L.filter(l => l.status === '出席').length, nUp = L.filter(l => l.status === '未上').length, nPend = L.filter(l => !l.makeup && l.status === '請假' && !l.makeupInfo).length;
+  h += '<div class="stats"><div><b>' + nDone + '</b><span>這期已上</span></div><div><b>' + nUp + '</b><span>還沒上</span></div><div><b style="color:' + (nPend ? 'var(--bad)' : 'inherit') + '">' + nPend + '</b><span>請假待補</span></div></div>';
   h += '<div class="group"><button class="row" type="button" data-paysheet="' + esc(s.name) + '"><span class="main">本期 ' + b.lessons + ' 堂・$' + money(b.amount) + '<small>' + md(t.start) + '～' + md(t.end) + (b.paid ? '・' + (b.date ? md(b.date) + ' 繳費' : '已繳') : '') + '</small></span>' +
     '<span class="tag ' + (b.paid ? 'ok' : 'bad') + '">' + (b.paid ? '已繳費' : '未繳費') + '</span><svg class="i chev"><use href="#i-next"/></svg></button></div>';
-  h += '<div class="sub"><h3>本期課表（' + s.lessons.length + ' 堂）</h3></div><div class="group">';
-  h += s.lessons.length ? s.lessons.map((l, i) => '<button class="row" type="button" data-les="' + i + '"><span class="main">' + md(l.date) + '（' + wdOf(l.date) + '）' + esc(l.cls) +
-      (l.makeup ? ' <span class="tag warn">補課</span>' : '') + '<small>' + esc(l.time || '') + (l.date === D.today ? '・今天' : '') + '</small></span>' + STATE_TAG(l) + '<svg class="i chev"><use href="#i-next"/></svg></button>').join('')
-    : '<div class="row empty">這一期沒有排到課</div>';
-  h += '</div><div class="group"><button class="row" type="button" data-slot><span class="main">換時段<small>從某一天起改上別的時段，之前的紀錄不動</small></span><svg class="i chev"><use href="#i-next"/></svg></button></div>';
+  h += '<div class="sub"><h3>本期課表（' + L.length + ' 堂）</h3></div>';
+  if (L.length) {
+    h += LEGEND + stuCal(s);
+    // 月曆下面是逐堂紀錄：點過名、請過假、排了補課的每一堂都列出來（還沒上的看月曆）
+    const rec2 = L.map((l, i) => ({ l, i })).filter(o => o.l.status !== '未上' || o.l.makeup);
+    h += '<div class="sub"><h3>上課紀錄（' + rec2.length + ' 筆）</h3></div><div class="group">' + (rec2.length ? rec2.map(({ l, i }) => '<button class="row" type="button" data-les="' + i + '"><span class="main">' + md(l.date) + '（' + wdOf(l.date) + '）' + esc(l.cls) +
+      (l.makeup ? ' <span class="tag mk">補課</span>' : '') + '<small>' + esc(l.time || '') + (l.date === D.today ? '・今天' : '') + (l.by ? '・' + esc(l.by) + ' 點名' : '') + '</small></span>' + STATE_TAG(l) + '<svg class="i chev"><use href="#i-next"/></svg></button>').join('')
+      : '<div class="row empty">這一期還沒有上課紀錄</div>') + '</div>';
+    h += '<div class="hint">點月曆上的日子或下面任何一筆，可以請假、排補課、改到別天上，或更正點名。</div>';
+  } else h += '<div class="group"><div class="row empty">這一期沒有排到課</div></div>';
+  h += '<div class="group"><button class="row" type="button" data-slot><span class="main">換時段・升班<small>從某一天起改上別的時段，之前的紀錄不動</small></span><svg class="i chev"><use href="#i-next"/></svg></button></div>';
   if (Array.isArray(D.stuHead)) h += parentBlock(rec);
   if (s.changes.length) h += '<div class="sub"><h3>時段異動紀錄</h3></div><div class="group">' + s.changes.map(c => '<div class="row"><span class="main">' + md(c.date) + ' 起<small>' + esc(c.from || '（未設定）') + ' → ' + esc(c.to || '（不固定）') + '</small></span></div>').join('') + '</div>';
   return h;
@@ -1193,7 +1307,7 @@ function paneStuWait(){
   const r = D.students.find(x => x.v[0] === stuName) || { v: [stuName, '', 0, 0, 0] };
   return '<div class="head"><button class="ghost" type="button" data-stuback aria-label="返回">' + ICON('back') + '</button><h2>' + esc(stuName) + '</h2></div>' +
     '<div class="hint" style="margin:-10px 4px 0">' + esc(slotLabel(r.v[8]) ? '目前上課時段：' + slotLabel(r.v[8]) : '還沒設上課時段') + '</div>' +
-    '<div class="stats"><div><b>' + r.v[3] + '</b><span>已上（累計）</span></div><div><b>' + (Number(r.v[3]) + Number(r.v[4])) + '</b><span>已繳堂數</span></div><div><b>' + r.v[4] + '</b><span>剩餘</span></div></div>' +
+    '<div class="stats"><div><b>–</b><span>這期已上</span></div><div><b>–</b><span>還沒上</span></div><div><b>–</b><span>請假待補</span></div></div>' +
     '<div class="group"><div class="row empty"><span class="spin" style="margin:0 8px 0 0"></span>載入本期課表</div></div>';
 }
 // 點了就先開：有存過就先顯示存的，背景再跟後台對一次
@@ -1225,6 +1339,7 @@ function dataSoon(){
 }
 async function stuAct(action, p, after){
   const pre = 'stu:' + p.name + ':';
+  const b0 = action === 'slot' ? (cache.val(stuKey(p.name, p.term || stuTerm || termKey(D.today))) || {}).bill : null;
   touch(pre); if (action === 'pay') touch('pays:');
   runN++;
   const q = runChain.then(() => call('adminStu', token, action, Object.assign({ term: stuTerm || termKey(D.today) }, p)));
@@ -1242,6 +1357,8 @@ async function stuAct(action, p, after){
       if (payD && payD.term === d.bill.term) cache.set('pays:' + payD.term, payD);
     }
     say(d.message, 'ok'); redraw(); dataSoon();
+    if (b0 && b0.paid && d.bill && d.bill.term === b0.term && d.bill.amount !== b0.amount) { const df = d.bill.amount - b0.amount;
+      tell(p.name + ' 這期已經繳了 $' + money(b0.amount) + '。換時段之後這期應繳 $' + money(d.bill.amount) + '，' + (df > 0 ? '要補收 $' + money(df) : '要退 $' + money(-df)) + '。'); }
     if (after) after(d);
     return d;
   } catch (e) {
@@ -1545,14 +1662,19 @@ let payQs = '';
 
 function paneFix(){
   const pend = D.fixes.filter(f => f.status === '待確認'), done = D.fixes.filter(f => f.status !== '待確認');
-  let h = '<div class="sub"><h3>待確認（' + pend.length + '）</h3></div>';
-  h += pend.length ? pend.map(f => '<div class="fixcard"><div class="top2"><b>' + esc(f.name) + '</b><span class="mute">' + esc(String(f.at).replace(/^\d{4}-(\d\d)-(\d\d) (\d\d:\d\d).*$/, '$1/$2 $3')) + ' 申請</span></div>' +
+  const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
+  let h = '<div class="sub"><h3>補登待確認（' + pend.length + '）</h3></div>';
+  h += pend.length ? pend.map(f => '<div class="fixcard"><div class="top2"><b>' + esc(f.name) + '</b><span class="mute">' + esc(String(f.at).replace(/^(?:\d{4}-)?(\d\d)-(\d\d) (\d\d:\d\d).*$/, '$1/$2 $3')) + ' 申請</span></div>' +
     '<div style="font-size:17px">' + md(f.date) + '（' + wdOf(f.date) + '）補 <b>' + esc(f.type) + '</b> <span class="time">' + esc(f.time) + '</span></div>' +
     '<div class="why">' + esc(f.reason) + '</div><div class="act"><button class="no" type="button" data-fix="退回" data-row="' + f.row + '">退回</button><button class="yes" type="button" data-fix="核准" data-row="' + f.row + '">核准</button></div></div>').join('')
     : '<div class="group"><div class="row empty">沒有要處理的補登</div></div>';
-  if (done.length) h += '<div class="sub"><h3>最近處理過</h3></div><div class="group">' + done.map(f => '<div class="row"><span class="main">' + esc(f.name) + '　' + md(f.date) + ' ' + esc(f.type) + ' ' + esc(f.time) +
+  h += '<div class="month" style="margin-top:6px"><button class="ghost" type="button" data-mon="-1" aria-label="上個月">' + ICON('back') + '</button><b>' + y + ' 年 ' + m + ' 月</b><button class="ghost" type="button" data-mon="1" aria-label="下個月">' + ICON('next') + '</button></div>';
+  h += '<div class="sub"><h3>' + m + ' 月出勤</h3></div><div class="group">' + (D.month.length ? D.month.map(x => '<button class="row tall" type="button" data-person="' + esc(x.name) + '"><span class="dot" style="background:' + colorOf(x.name) + '"></span><span class="main">' + esc(x.name) +
+    '<small>' + (x.days ? '來 ' + x.days + ' 天・' + hmm(x.minutes) : '這個月還沒有打卡') + '</small></span><span class="tagcol">' +
+    (x.lateN ? '<span class="tag bad">遲到 ' + x.lateN + ' 次</span>' : '') + (x.open ? '<span class="tag warn">缺下班卡 ' + x.open + ' 天</span>' : '') + (!x.lateN && !x.open && x.days ? '<span class="tag ok">正常</span>' : '') + '</span>' + '<svg class="i chev"><use href="#i-next"/></svg></button>').join('') : '<div class="row empty">還沒有助教</div>') + '</div>';
+  if (done.length) h += '<div class="sub"><h3>處理過的補登</h3></div><div class="group">' + done.map(f => '<div class="row"><span class="main">' + esc(f.name) + '　' + md(f.date) + ' ' + esc(f.type) + ' ' + esc(f.time) +
     '<small>' + esc(f.reason) + '</small></span><span class="tag ' + (f.status === '核准' ? 'ok' : 'bad') + '">' + esc(f.status) + '</span></div>').join('') + '</div>';
-  h += '<div class="hint">核准後才會算進工時。誰在什麼時候核准，試算表都會記下來。</div>';
+  h += '<div class="hint">點名字看那位助教這個月的排班、時數和補登。補登要核准才會算進工時，誰在什麼時候核准，試算表都會記下來。</div>';
   return h;
 }
 function paneStaff(){
@@ -1691,6 +1813,10 @@ function editRec(kind, row, preset, grpRows){
     if (!fd) return;
     const [lb, type, opt, map] = fd, val = v[i] == null ? '' : v[i];
     if (hasEx && i === 6 && !val) return;
+    if (kind === 'stu' && rec && rec.v[8]) {
+      if (i === 1) return;
+      if (i === 8) { body += '<label class="f"><span>上課時段</span><input class="rof" type="text" value="' + esc(slotLabel(val)) + '" readonly tabindex="-1"></label>'; return; }
+    }
     const lb2 = kind === 'stu' && i === 6 && !hasEx ? '家長聯絡' : lb;
     body += '<label class="f"><span>' + lb2 + '</span>';
     if (type === 'sel') {
@@ -1703,7 +1829,7 @@ function editRec(kind, row, preset, grpRows){
     body += '</label>';
     });
   });
-  body += '</div><div class="hint">' + F.hint + '</div>';
+  body += '</div><div class="hint">' + (kind === 'stu' && rec && rec.v[8] ? '要換班、升班或改上課時段，請回學生頁按「換時段・升班」選從哪一天開始，之前的點名和學費才不會跟著變。第一堂＝這期從哪天開始算錢。家長資料只在後台看得到。' : F.hint) + '</div>';
   const del = grpRows && grpRows.length > 1 ? ['刪除這堂課', '這堂課的 ' + grpRows.length + ' 位老師都會刪掉，確定？', async () => {
       const L = grpRows.map(r => D.week.find(x => x.row === r)).filter(Boolean).map(x => ({ k: x.v.slice(0, 5).join('|') }));
       for (const o of L) { const cur = D.week.find(x => x.v.slice(0, 5).join('|') === o.k && x.row > 0); if (cur) await run('adminDelete', kind, cur.row, cur.sig); }
@@ -1777,14 +1903,13 @@ $('pane').addEventListener('click', e => {
   const t = e.target;
   let b;
   if ((b = t.closest('[data-t]'))) { goTab(b.dataset.t); return; }
-  if (t.closest('[data-wkmode]')) { tab = 'sched'; schedMode = 'week'; draw(); window.scrollTo(0, 0); return; }
   if ((b = t.closest('[data-nm]'))) { const p = b.dataset.at.split('|'); chipTap(b.dataset.nm, p[0], p[1]); return; }
   if ((b = t.closest('[data-addmk]'))) { const p = b.dataset.addmk.split('|'); addMakeupSheet(p[0], p[1]); return; }
   if ((b = t.closest('[data-person]'))) { personSheet(b.dataset.person); return; }
   if ((b = t.closest('[data-cm]'))) { calMode = b.dataset.cm; store.set('yx_cm', calMode); if (calMode === 'week') wk = wkOf(selDay || D.today); redraw(); return; }
   if ((b = t.closest('[data-cwk]'))) { wk = dAdd(wk, 7 * Number(b.dataset.cwk)); if (wk.slice(0, 7) < D.ym) { ym = wk.slice(0, 7); say('載入中', 'info', true); load(); } else redraw(); return; }
-  if ((b = t.closest('[data-goday]'))) { tab = 'sched'; schedMode = 'cal'; selDay = b.dataset.goday; wk = wkOf(selDay); if (selDay.slice(0, 7) !== ym) { ym = selDay.slice(0, 7); load(); } draw(); window.scrollTo(0, 0); return; }
-  if (t.closest('[data-gomk]')) { tab = 'sched'; schedMode = 'cal'; draw(); const el = $('mkLists'); if (el) el.scrollIntoView({ block: 'start' }); return; }
+  if ((b = t.closest('[data-goday]'))) { tab = 'sched'; selDay = b.dataset.goday; wk = wkOf(selDay); if (selDay.slice(0, 7) !== ym) { ym = selDay.slice(0, 7); load(); } draw(); window.scrollTo(0, 0); return; }
+  if (t.closest('[data-gomk]')) { tab = 'sched'; draw(); const el = $('mkLists'); if (el) el.scrollIntoView({ block: 'start' }); return; }
   if (t.closest('[data-gopay]')) { payFilter = 'no'; goTab('pay'); return; }
   if ((b = t.closest('[data-pend]'))) { const p = D.pending[Number(b.dataset.pend)]; makeupPicker(p.name, p.date, p.cls); return; }
   if ((b = t.closest('[data-wgrp]'))) { const rows = b.dataset.wgrp.split(',').map(Number); if (rows.some(r => r < 0)) return say('這堂還在上傳，等右上角轉完再改', 'info'); editRec('week', rows[0], null, rows); return; }
@@ -1805,7 +1930,6 @@ $('pane').addEventListener('click', e => {
   if ((b = t.closest('[data-pedit]'))) { const x = payD.list.find(y => y.name === b.dataset.pedit); paySheet(x.name, x, payD.term, () => loadPays(payD.term)); return; }
   if ((b = t.closest('[data-fill]'))) { const [c, st, en] = b.dataset.fill.split('|'); lessonPreset = { cls: c, st, en }; lessonEditor(b.dataset.ld || selDay, 'new'); return; }
   if (t.closest('#setSave')) { saveSettings(); return; }
-  if ((b = t.closest('[data-m]'))) { schedMode = b.dataset.m; draw(); return; }
   if ((b = t.closest('[data-day]'))) { selDay = b.dataset.day; wk = wkOf(selDay); redraw(); const g = document.querySelector('.cal + .wkday'); if (g && innerWidth < 700) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if ((b = t.closest('[data-lesson]'))) { lessonEditor(b.dataset.ld || selDay, b.dataset.lesson); return; }
   if ((b = t.closest('[data-new]'))) { const k = b.dataset.new; editRec(k, 0, k === 'week' ? [b.dataset.wd] : k === 'temp' ? [D.today] : k === 'stu' ? ['', '', 8, 0, 0, '是'] : null); return; }
