@@ -381,6 +381,7 @@ a.row{color:inherit;text-decoration:none}
       <div class="mute">排班、學生、補登、人員、薪資</div>
       <form id="loginForm" style="display:flex;flex-direction:column;gap:12px;margin-top:10px">
         <input type="password" id="pass" placeholder="後台密碼" autocomplete="current-password" required>
+        <label style="display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute);justify-content:center"><input type="checkbox" id="remember" checked style="width:18px;height:18px;min-height:0">記住這台裝置，之後不用再輸入</label>
         <button class="primary" type="submit" style="margin-top:0">登入</button>
       </form>
       <div class="note" id="loginHint">第一次使用：到試算表選單「藝軒打卡 › 設定後台密碼」設定。</div>
@@ -444,28 +445,39 @@ async function run(fn, ...args){
     return d;
   } catch (e) {
     const t = clean(e);
-    if (/登入已過期/.test(t)) { logout(); }
+    if (/登入已過期/.test(t)) { if (await relogin()) return run(fn, ...args); logout(); }
     say(t, 'err'); throw e;
   }
 }
-function logout(){ token = ''; store.del('yx_adm'); D = null; $('vMain').hidden = true; $('vLogin').hidden = false; }
+function logout(manual){ token = ''; store.del('yx_adm'); if (manual === true) store.del('yx_admk'); D = null; $('vMain').hidden = true; $('vLogin').hidden = false; }
 
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   say('登入中', 'info', true);
   try {
     const r = await call('adminLogin', $('pass').value);
-    token = r.token; store.set('yx_adm', token); $('pass').value = '';
+    token = r.token; store.set('yx_adm', token);
+    if ($('remember').checked) store.set('yx_admk', $('pass').value); else store.del('yx_admk');
+    $('pass').value = '';
     await load();
   } catch (err) { say(clean(err), 'err'); }
 });
+// 記住這台裝置：密碼只存在這台的瀏覽器裡，token 過期就自動重登
+async function relogin(){
+  const k = store.get('yx_admk'); if (!k) return false;
+  try { const r = await call('adminLogin', k); token = r.token; store.set('yx_adm', token); return true; }
+  catch (e) { if (/密碼/.test(clean(e))) store.del('yx_admk'); return false; }
+}
 async function load(){
+  if (!token && store.get('yx_admk') && !(await relogin())) { $('vLogin').hidden = false; return; }
   try {
     D = await call('adminData', token, ym); ym = D.ym;
     $('vLogin').hidden = true; $('vMain').hidden = false; hush(); draw();
-  } catch (err) { const t = clean(err); logout(); if (!/登入已過期/.test(t)) say(t, 'err'); }
+  } catch (err) { const t = clean(err);
+    if (/登入已過期/.test(t) && await relogin()) return load();
+    logout(); if (!/登入已過期/.test(t)) say(t, 'err'); }
 }
-$('logout').onclick = logout;
+$('logout').onclick = () => logout(true);
 $('reload').onclick = () => { say('重新整理', 'info', true); load(); };
 $('testBack').onclick = () => run('adminLocation', 'studio');
 
@@ -1205,7 +1217,7 @@ $('pane').addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { const x = document.querySelector('.sheetbg [data-x]'); if (x) x.click(); } });
 
-if (token) { say('載入中', 'info', true); load(); }
+if (token || store.get('yx_admk')) { say('載入中', 'info', true); load(); }
 }
 </script>
 </body>

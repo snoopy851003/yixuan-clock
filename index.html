@@ -402,7 +402,10 @@ async function doLogin(p){
     pin = p; store.set('yx_pin', p); hush(); render(s);
     if (s.firstBind) openPin(true); else show('vMain');
   } catch (err) {
-    say(err, 'err'); store.del('yx_pin'); pin = ''; show('vLogin');
+    // 只有密碼錯、換手機、被停用才清掉記住的密碼；網路不穩就保留，重新整理會自動再登入
+    const t = String(err && err.message || err);
+    if (/密碼|綁定|手機|停用|鎖/.test(t)) { store.del('yx_pin'); pin = ''; }
+    say(pin ? '連不上系統，重新整理再試一次' : err, 'err'); show('vLogin');
   }
   entry = ''; dots(); busy = false;
 }
