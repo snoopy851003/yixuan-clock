@@ -192,7 +192,8 @@ input,select,textarea{border:0;border-radius:12px;background:var(--card);box-sha
 /* 點名 */
 .tri button{background:var(--soft);border-radius:10px;min-height:40px}
 .tri button[aria-pressed=true][data-s="出席"]{background:var(--ink)}
-.bar{background:linear-gradient(rgba(242,242,247,0),var(--bg) 35%)}
+.bar{z-index:4;margin-left:-16px;margin-right:-16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(242,242,247,.94);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:1px solid var(--line)}
+.bar .sum{margin-bottom:8px}
 .msg{border-radius:16px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .banner{border-radius:14px}
 /* 去掉黃色 */
@@ -337,8 +338,11 @@ function call(fn, ...args){
   }
   return fetch(API_URL, { method: 'POST', credentials: 'omit', redirect: 'follow',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) })
-    .then(r => r.json(), () => { throw '連不上系統，請檢查網路後再試一次'; })
-    .then(r => { if (!r.ok) throw clean(r.error); return r.data; });
+    .then(r => r.text(), () => { throw '連不上系統，請檢查網路後再試一次'; })
+    .then(t => {
+      let r; try { r = JSON.parse(t); } catch (e) { throw '系統暫時沒有回應，等一下再試一次'; }   // Google 偶爾回錯誤頁，不是 JSON
+      if (!r.ok) throw clean(r.error); return r.data;
+    });
 }
 function show(v){
   view = v;
@@ -395,17 +399,27 @@ $('pad').addEventListener('click', e => {
   dots();
   if (entry.length === 4) doLogin(entry);
 });
+// 記住的密碼還在、只是網路不通：自己隔幾秒再試，網路回來也馬上試，不用助教重新整理
+let retryN = 0, retryT = 0;
+function retrySoon(){
+  clearTimeout(retryT);
+  if (retryN >= 3) return;
+  retryT = setTimeout(() => { if (pin && view === 'vLogin' && !busy && !entry) { retryN++; doLogin(pin); } }, [4000, 10000, 25000][retryN]);
+}
+window.addEventListener('online', () => { if (pin && view === 'vLogin' && !busy && !entry) { retryN = 0; doLogin(pin); } });
 async function doLogin(p){
-  busy = true; say('確認中', 'info', true);
+  busy = true; say('確認中', 'info', true); clearTimeout(retryT);
   try {
     const s = await call('login', p, deviceId);
-    pin = p; store.set('yx_pin', p); hush(); render(s);
+    pin = p; store.set('yx_pin', p); hush(); render(s); retryN = 0;
     if (s.firstBind) openPin(true); else show('vMain');
   } catch (err) {
     // 只有密碼錯、換手機、被停用才清掉記住的密碼；網路不穩就保留，重新整理會自動再登入
     const t = String(err && err.message || err);
     if (/密碼|綁定|手機|停用|鎖/.test(t)) { store.del('yx_pin'); pin = ''; }
-    say(pin ? '連不上系統，重新整理再試一次' : err, 'err'); show('vLogin');
+    show('vLogin');
+    if (pin) { say(retryN < 3 ? '連不上系統，等一下會自動再試' : '連不上系統，確認網路後重新整理', 'err'); retrySoon(); }
+    else say(err, 'err');
   }
   entry = ''; dots(); busy = false;
 }
@@ -455,11 +469,12 @@ async function loadHist(){
     const days = {};
     h.punches.forEach(p => (days[p.date] = days[p.date] || []).push(p));
     const keys = Object.keys(days).sort().reverse();
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' }).format(new Date());
     $('hList').innerHTML = keys.length ? keys.map(d => {
       const ps = days[d], i = ps.find(p => p.type === '上班'), o = [...ps].reverse().find(p => p.type === '下班');
-      const late = i && i.late > 0;
+      const late = i && i.late > 0, on = i && !o && d === today && ps[ps.length - 1].type === '上班';
       return '<li><span class="d">' + esc(+d.slice(5, 7) + '/' + +d.slice(8)) + '</span><span class="t">' + esc(i ? i.time : '--:--') + ' – ' + esc(o ? o.time : '--:--') + '</span>' +
-        (late ? '<span class="tag bad">遲到 ' + esc(i.late) + ' 分</span>' : !o ? '<span class="tag warn">缺下班卡</span>' : '') + '</li>';
+        (late ? '<span class="tag bad">遲到 ' + esc(i.late) + ' 分</span>' : on ? '<span class="tag ok">上班中</span>' : !o ? '<span class="tag warn">缺下班卡</span>' : '') + '</li>';
     }).join('') : '<li><span class="mute">這個月沒有紀錄</span></li>';
     $('hFixCard').hidden = !h.fixes.length;
     $('hFix').innerHTML = h.fixes.map(f => '<li><span class="d">' + esc(+f.date.slice(5, 7) + '/' + +f.date.slice(8)) + '</span><span class="t">' + esc(f.type + ' ' + f.time) + '</span><span class="tag ' + (f.status === '核准' ? 'ok' : f.status === '退回' ? 'bad' : 'warn') + '">' + esc(f.status) + '</span></li>').join('');
