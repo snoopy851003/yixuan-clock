@@ -284,6 +284,8 @@ a.row{color:inherit;text-decoration:none}
 .seg button{flex:1;min-height:32px;border-radius:8px;font-size:14px}
 .seg button[aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12)}
 .off{opacity:.45}
+.row .dots{display:flex;flex-direction:column;gap:3px;flex:none}
+
 .top #reload.busy svg{animation:r .8s linear infinite}
 @keyframes r{to{transform:rotate(360deg)}}
 
@@ -546,8 +548,13 @@ function paneSched(){
     WD.forEach(w => {
       const list = D.week.filter(x => x.v[0] === w).sort((a, b) => a.v[2].localeCompare(b.v[2]));
       h += '<div class="group"><div class="dayhead' + (w === todayWd ? ' today' : '') + '"><b>星期' + w + '</b><button class="add" type="button" data-new="week" data-wd="' + w + '">' + ICON('plus') + '新增</button></div>';
-      h += list.length ? list.map(x => '<button class="row" type="button" data-edit="week" data-row="' + x.row + '"><span class="dot" style="background:' + colorOf(x.v[1]) + '"></span><span class="main">' + esc(x.v[4] || '未填課程') +
-        '<small>' + esc(x.v[1]) + (x.v[5] || x.v[6] ? '　' + (x.v[5] ? md(x.v[5]) : '') + '～' + (x.v[6] ? md(x.v[6]) : '') : '') + '</small></span>' + range(x.v[2], x.v[3]) + '<svg class="i chev"><use href="#i-next"/></svg></button>').join('')
+      // 同一堂課（課程＋時間＋期間相同）合成一列，老師排在一起
+      const grp = [];
+      list.forEach(x => { const k = [x.v[2], x.v[3], x.v[4], x.v[5], x.v[6]].join('|'); let g = grp.find(y => y.k === k); if (!g) grp.push(g = { k, rows: [] }); g.rows.push(x); });
+      grp.forEach(g => g.rows.sort((a, b) => people().indexOf(a.v[1]) - people().indexOf(b.v[1])));
+      h += grp.length ? grp.map(g => { const x = g.rows[0];
+        return '<button class="row" type="button" data-wgrp="' + g.rows.map(r => r.row).join(',') + '"><span class="dots">' + g.rows.map(r => '<span class="dot" style="background:' + colorOf(r.v[1]) + '"></span>').join('') + '</span><span class="main">' + esc(x.v[4] || '未填課程') +
+        '<small>' + g.rows.map(r => esc(r.v[1])).join('、') + (x.v[6] ? '　到 ' + md(x.v[6]) : '') + '</small></span>' + range(x.v[2], x.v[3]) + '<svg class="i chev"><use href="#i-next"/></svg></button>'; }).join('')
         : '<div class="row empty">沒有課</div>';
       h += '</div>';
     });
@@ -1117,7 +1124,7 @@ function openSheet(title, body, onSave, onDel){
   const close = () => { bg.classList.remove('on'); setTimeout(() => bg.remove(), 200); };
   // 欄位沒填好會馬上被擋下，表單留著；其他情況直接關掉，資料在背景上傳
   const quick = fn => {
-    let bad = false; const p = Promise.resolve().then(fn); p.catch(() => { bad = true; });
+    let bad = false; const p = Promise.resolve().then(fn); p.catch(e => { bad = true; if (e && e !== 0) console.error(e); });
     setTimeout(() => { if (!bad) close(); }, 30);
   };
   bg.addEventListener('click', async e => {
@@ -1128,7 +1135,7 @@ function openSheet(title, body, onSave, onDel){
   const f = bg.querySelector('input,select'); if (f && matchMedia('(min-width:700px)').matches) f.focus();
   return bg;
 }
-function editRec(kind, row, preset){
+function editRec(kind, row, preset, grpRows){
   const F = FORMS[kind], rec = row ? D[{ week: 'week', temp: 'temp', class: 'classes', stu: 'students' }[kind]].find(x => x.row === row) : null;
   const v = rec ? rec.v.slice() : (preset || []);
   const ex = Object.assign({}, rec && rec.ex), hasEx = kind === 'stu' && Array.isArray(D.stuHead);
@@ -1151,7 +1158,7 @@ function editRec(kind, row, preset){
     if (type === 'sel') {
       const ops = opt(); if (val && ops.indexOf(val) < 0) ops.push(val);
       body += '<select data-i="' + i + '">' + (val ? '' : '<option value="" disabled selected>請選擇</option>') + ops.map(o => '<option value="' + esc(o) + '"' + (o === val ? ' selected' : '') + '>' + esc(map ? map[o] : fd[4] ? (fd[4](o) || '不固定') : (o || '不固定')) + '</option>').join('') + '</select>';
-    } else if (type === 'pick') { body = body.replace(/<label class="f"><span>[^<]*<\/span>$/, ''); body += '</div><div class="fl">' + lb + '（可以選好幾位）</div>' + whoChips(val ? [val] : []).replace('data-k="who"', 'data-k="who" data-multi="' + i + '"') + '<div class="form">'; return; }
+    } else if (type === 'pick') { body = body.replace(/<label class="f"><span>[^<]*<\/span>$/, ''); body += '</div><div class="fl">' + lb + '（可以選好幾位）</div>' + whoChips(grpRows ? grpRows.map(r => (D.week.find(x => x.row === r) || { v: [] }).v[1]).filter(Boolean) : val ? [val] : []).replace('data-k="who"', 'data-k="who" data-multi="' + i + '"') + '<div class="form">'; return; }
     else if (type === 'tsel') body += timeSel('', val).replace('<select id=""', '<select data-i="' + i + '"');
     else if (type === 'num') body += '<input data-i="' + i + '" type="number" inputmode="numeric" min="0" value="' + esc(val) + '" placeholder="0">';
     else body += '<input data-i="' + i + '" type="' + type + '" value="' + esc(val) + '"' + (opt ? ' placeholder="' + esc(opt) + '"' : '') + '>';
@@ -1159,17 +1166,30 @@ function editRec(kind, row, preset){
     });
   });
   body += '</div><div class="hint">' + F.hint + '</div>';
-  const del = rec && kind !== 'stu' ? ['刪除這筆', '確定刪除？', () => run('adminDelete', kind, rec.row, rec.sig)] : null;
+  const del = grpRows && grpRows.length > 1 ? ['刪除這堂課', '這堂課的 ' + grpRows.length + ' 位老師都會刪掉，確定？', async () => {
+      const L = grpRows.map(r => D.week.find(x => x.row === r)).filter(Boolean).map(x => ({ k: x.v.slice(0, 5).join('|') }));
+      for (const o of L) { const cur = D.week.find(x => x.v.slice(0, 5).join('|') === o.k && x.row > 0); if (cur) await run('adminDelete', kind, cur.row, cur.sig); }
+    }]
+    : rec && kind !== 'stu' ? ['刪除這筆', '確定刪除？', () => run('adminDelete', kind, rec.row, rec.sig)] : null;
   const bg0 = openSheet((rec ? '編輯' : '新增') + F.title, body, async bg => {
     bg.querySelectorAll('[data-i]').forEach(el => v[+el.dataset.i] = el.value.trim());
     if (kind === 'stu' && !v[5]) v[5] = '是';
     const pk = bg.querySelector('[data-multi]');
     if (pk) {
-      const pi = +pk.dataset.pick, names = [...pk.querySelectorAll('[aria-pressed=true]')].map(x => x.dataset.v);
+      const pi = +pk.dataset.multi, names = [...pk.querySelectorAll('[aria-pressed=true]')].map(x => x.dataset.v);
       if (!names.length) { say('請選上課老師', 'err'); throw 0; }
-      const first = rec && names.indexOf(v[pi]) >= 0 ? v[pi] : names[0];
-      v[pi] = first; await run('adminSave', kind, rec ? rec.row : 0, v, rec ? rec.sig : '');
-      for (const n of names.filter(x => x !== first)) { const w2 = v.slice(); w2[pi] = n; w2[5] = ''; w2[6] = ''; await run('adminSave', kind, 0, w2, ''); }
+      const olds = (grpRows || (rec ? [rec.row] : [])).map(r => D.week.find(x => x.row === r)).filter(Boolean);
+      const left = names.slice();
+      // 刪除從大的列號開始，避免列號位移
+      const dels = [];
+      for (const o of olds) {
+        const i = left.indexOf(o.v[1]);
+        if (i >= 0) { left.splice(i, 1); const w2 = v.slice(); w2[pi] = o.v[1]; await run('adminSave', kind, o.row, w2, o.sig); }
+        else dels.push(o);
+      }
+      for (const n of left) { const w2 = v.slice(); w2[pi] = n; await run('adminSave', kind, 0, w2, ''); }
+      dels.sort((a, b) => b.row - a.row);
+      for (const o of dels) { const cur = D.week.find(x => x.v[1] === o.v[1] && x.v[0] === o.v[0] && x.v[2] === o.v[2] && x.v[4] === o.v[4] && x.row > 0); if (cur) await run('adminDelete', kind, cur.row, cur.sig); }
       return;
     }
     bg.querySelectorAll('[data-ex]').forEach(el => ex[el.dataset.ex] = el.value.trim());
@@ -1229,6 +1249,7 @@ $('pane').addEventListener('click', e => {
   const t = e.target;
   let b;
   if ((b = t.closest('[data-pend]'))) { const p = D.pending[Number(b.dataset.pend)]; makeupPicker(p.name, p.date, p.cls); return; }
+  if ((b = t.closest('[data-wgrp]'))) { const rows = b.dataset.wgrp.split(',').map(Number); editRec('week', rows[0], null, rows); return; }
   if ((b = t.closest('[data-stu]'))) { stuTerm = ''; stuFrom = { tab: 'stu', y: window.scrollY }; openStu(b.dataset.stu); return; }
   if ((b = t.closest('[data-pstu]'))) { stuTerm = payD.term; stuFrom = { tab: 'pay', y: window.scrollY }; tab = 'stu'; openStu(b.dataset.pstu, payD.term); return; }
   if (t.closest('[data-stuback]')) { stuName = ''; stuD = null; const f = stuFrom || { tab: 'stu', y: 0 }; stuFrom = null; tab = f.tab; draw(); window.scrollTo(0, f.y); return; }
