@@ -415,7 +415,7 @@ function paneSched(){
     h += '<div class="hint" style="margin:0 4px">每週固定的班。學期中換班可以填生效日、結束日。</div><div class="weekgrid">';
     WD.forEach(w => {
       const list = D.week.filter(x => x.v[0] === w).sort((a, b) => a.v[2].localeCompare(b.v[2]));
-      h += '<div class="group"><div class="dayhead' + (w === todayWd ? ' today' : '') + '"><b>星期' + w + '</b><button class="add" type="button" data-new="week" data-wd="' + w + '">' + ICON('plus') + '加班</button></div>';
+      h += '<div class="group"><div class="dayhead' + (w === todayWd ? ' today' : '') + '"><b>星期' + w + '</b><button class="add" type="button" data-new="week" data-wd="' + w + '">' + ICON('plus') + '新增</button></div>';
       h += list.length ? list.map(x => '<button class="row" type="button" data-edit="week" data-row="' + x.row + '"><span class="dot" style="background:' + colorOf(x.v[1]) + '"></span><span class="main">' + esc(x.v[1]) +
         '<small>' + esc(x.v[4] || '') + (x.v[5] || x.v[6] ? '　' + (x.v[5] ? md(x.v[5]) : '') + '～' + (x.v[6] ? md(x.v[6]) : '') : '') + '</small></span>' + range(x.v[2], x.v[3]) + '<svg class="i chev"><use href="#i-next"/></svg></button>').join('')
         : '<div class="row empty">沒有排班</div>';
