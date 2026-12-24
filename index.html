@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>藝軒畫室｜助教打卡</title>
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#111;--mute:#6f6f6f;--line:#e8e8e8;--soft:#f4f4f4;--acc:#ffd23f;--bad:#d93025;--badbg:#fdecea;--ok:#137333;--okbg:#e6f4ea;--warn:#a05a00;--warnbg:#fff4d6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 "Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:460px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));min-height:100vh;display:flex;flex-direction:column;gap:14px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1a73e8;outline-offset:2px}
+button:disabled{cursor:default}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;gap:10px;min-height:48px}
+.top img{height:34px;width:auto}
+.top .t{flex:1;line-height:1.2}
+.top .t b{display:block;font-size:17px;font-weight:900;letter-spacing:.5px}
+.top .t span{font-size:13px;color:var(--mute)}
+.ghost{display:inline-flex;align-items:center;gap:6px;padding:0 10px;border-radius:12px;font-size:15px;color:var(--ink)}
+.ghost:hover{background:var(--soft)}
+h1{font-size:26px;line-height:1.2;margin:4px 0 0;font-weight:900}
+.mute{color:var(--mute);font-size:14px}
+/* 登入 */
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;margin-top:6vh}
+.hero img{height:92px;width:auto;margin-bottom:6px}
+.pin{display:flex;gap:12px;justify-content:center;margin:18px 0 8px}
+.pin span{width:16px;height:16px;border-radius:50%;border:2px solid #bdbdbd;transition:background .15s,border-color .15s}
+.pin span.f{background:var(--ink);border-color:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:320px;width:100%;margin:0 auto}
+.pad button{height:64px;border-radius:50%;width:64px;justify-self:center;font-size:26px;font-weight:500;background:var(--soft);display:grid;place-items:center}
+.pad button:active{background:#e4e4e4}
+.pad .del{background:none}
+/* 首頁 */
+.clockcard{background:var(--ink);color:#fff;border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:4px}
+.clockcard .time{font-size:56px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.clockcard .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:#cfcfcf}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.12);color:#fff}
+.chip svg.i{width:15px;height:15px}
+.sched{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--soft)}
+.sched b{font-variant-numeric:tabular-nums}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.big button{height:128px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:22px;font-weight:900}
+.big svg.i{width:34px;height:34px;stroke-width:2.2}
+.in{background:var(--ink);color:#fff}
+.out{background:var(--acc);color:var(--ink)}
+.big button:disabled{background:var(--soft);color:#b5b5b5}
+.big button .s{font-size:13px;font-weight:500;opacity:.8}
+.today{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:6px 12px;border-radius:99px;background:var(--soft);font-variant-numeric:tabular-nums}
+.pill.late{background:var(--badbg);color:var(--bad)}
+.menu{border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.menu button{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;text-align:left;min-height:58px;border-top:1px solid var(--line)}
+.menu button:first-child{border-top:0}
+.menu button:active{background:var(--soft)}
+.menu .lbl{flex:1}
+.menu .lbl small{display:block;color:var(--mute);font-size:13px}
+.ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--soft)}
+.ico.y{background:var(--acc)}
+.chev{color:#b0b0b0}
+/* 共用卡片 */
+.head{display:flex;align-items:center;gap:6px;min-height:48px}
+.head h2{font-size:20px;margin:0;flex:1;font-weight:900}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats div{background:var(--soft);border-radius:16px;padding:12px 8px;text-align:center}
+.stats b{display:block;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+.stats span{font-size:12px;color:var(--mute)}
+.card{border:1px solid var(--line);border-radius:18px;padding:6px 16px}
+.card h3{font-size:15px;margin:10px 0 4px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:15px;font-variant-numeric:tabular-nums}
+.list li:first-child{border-top:0}
+.list .d{font-weight:700;min-width:3.2em}
+.list .t{flex:1;color:#333}
+.tag{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.tag.bad{background:var(--badbg);color:var(--bad)}
+.tag.ok{background:var(--okbg);color:var(--ok)}
+.tag.warn{background:var(--warnbg);color:var(--warn)}
+.month{display:flex;align-items:center;justify-content:space-between}
+.month b{font-size:17px}
+.note{font-size:13px;color:var(--mute);line-height:1.6}
+/* 表單 */
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 5px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1px solid #d0d0d0;border-radius:12px;background:#fff;color:var(--ink)}
+.primary{width:100%;background:var(--ink);color:#fff;font-weight:700;border-radius:14px;min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px}
+.primary:disabled{background:#cfcfcf}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg2 button{border:1px solid #d0d0d0;border-radius:12px}
+.seg2 button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* 點名 */
+.classes{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.classes button{flex:none;padding:0 16px;border-radius:99px;border:1px solid #d0d0d0;font-size:15px}
+.classes button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.stu{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.stu:first-child{border-top:0}
+.stu .nm{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.stu .nm b{font-size:17px}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tri button{border-radius:12px;background:var(--soft);font-size:15px;display:flex;align-items:center;justify-content:center;gap:4px}
+.tri button svg.i{width:17px;height:17px}
+.tri button[aria-pressed=true][data-s="出席"]{background:var(--ink);color:#fff}
+.tri button[aria-pressed=true][data-s="請假"]{background:var(--acc)}
+.tri button[aria-pressed=true][data-s="缺席"]{background:var(--bad);color:#fff}
+.bar{position:sticky;bottom:0;background:linear-gradient(transparent,#fff 30%);padding:16px 0 calc(6px + env(safe-area-inset-bottom));margin-top:auto}
+.bar .sum{font-size:13px;color:var(--mute);text-align:center}
+.bar .primary{margin-top:6px}
+/* 訊息 */
+.msg{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100% - 28px));padding:13px 16px;border-radius:14px;font-size:15px;display:none;align-items:flex-start;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.14);z-index:9}
+.msg.show{display:flex}
+.msg.err{background:var(--badbg);color:var(--bad)}
+.msg.ok{background:var(--okbg);color:var(--ok)}
+.msg.info{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.msg svg.i{margin-top:1px}
+.banner{display:flex;gap:10px;align-items:flex-start;background:var(--warnbg);color:#5a3a00;border-radius:14px;padding:12px 14px;font-size:14px}
+.spin{width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .7s linear infinite;flex:none;margin-top:2px}
+@keyframes r{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17v-9"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M20 5H9l-7 7 7 7h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 17l-5-5 5-5"/><path d="M5 12h11a4 4 0 0 1 4 4v3"/></symbol>
+</svg>
+<main>
+  <div class="top" id="topbar" hidden>
+    <img src="data:image/png;base64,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" alt="藝軒畫室">
+    <div class="t"><b>藝軒畫室</b><span>助教打卡</span></div>
+    <button class="ghost" id="logout" type="button"><svg class="i"><use href="#i-exit"/></svg>登出</button>
+  </div>
+  <div class="banner" id="lineWarn" hidden><svg class="i"><use href="#i-alert"/></svg><div>你在 LINE 裡打開，定位可能抓不到。點右上角「⋯」選「用預設瀏覽器開啟」。</div></div>
+
+  <section id="vLogin">
+    <div class="hero">
+      <img src="data:image/png;base64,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" alt="藝軒畫室">
+      <h1>輸入打卡密碼</h1>
+      <div class="mute">第一次登入後，這支手機會記住你</div>
+    </div>
+    <div class="pin" id="pinDots" aria-live="polite"><span></span><span></span><span></span><span></span></div>
+    <div class="pad" id="pad"></div>
+  </section>
+
+  <section id="vMain" hidden>
+    <h1 id="hello"></h1>
+    <div class="clockcard">
+      <div class="row"><span id="dateTxt"></span><span class="chip"><svg class="i"><use href="#i-pin"/></svg><span id="radiusTxt"></span></span></div>
+      <div class="time" id="clock">--:--</div>
+    </div>
+    <div class="sched" id="schedCard"></div>
+    <div class="big">
+      <button class="in" id="btnIn" type="button"><svg class="i"><use href="#i-in"/></svg>上班<span class="s" id="inTxt"></span></button>
+      <button class="out" id="btnOut" type="button"><svg class="i"><use href="#i-out"/></svg>下班<span class="s" id="outTxt"></span></button>
+    </div>
+    <div class="menu">
+      <button type="button" id="toRoll"><span class="ico y"><svg class="i"><use href="#i-users"/></svg></span><span class="lbl">上課點名<small id="rollSub">出席、請假、缺席</small></span><svg class="i chev"><use href="#i-next"/></svg></button>
+      <button type="button" id="toHist"><span class="ico"><svg class="i"><use href="#i-chart"/></svg></span><span class="lbl">詳細<small>本月出勤、工時、薪資</small></span><svg class="i chev"><use href="#i-next"/></svg></button>
+    </div>
+  </section>
+
+  <section id="vHist" hidden>
+    <div class="head"><button class="ghost" type="button" data-back><svg class="i"><use href="#i-back"/></svg></button><h2>詳細</h2></div>
+    <div class="month"><button class="ghost" id="mPrev" type="button" aria-label="上個月"><svg class="i"><use href="#i-back"/></svg></button><b id="hTitle"></b><button class="ghost" id="mNext" type="button" aria-label="下個月"><svg class="i"><use href="#i-next"/></svg></button></div>
+    <div class="stats" id="hSum"></div>
+    <div class="note" id="hNote"></div>
+    <div class="card"><h3>每日出勤</h3><ul class="list" id="hList"></ul></div>
+    <div class="card" id="hFixCard"><h3>補登申請</h3><ul class="list" id="hFix"></ul></div>
+    <div class="menu">
+      <button type="button" id="toFix"><span class="ico"><svg class="i"><use href="#i-edit"/></svg></span><span class="lbl">補登申請<small>忘記打卡時使用，Alvin 確認後生效</small></span><svg class="i chev"><use href="#i-next"/></svg></button>
+      <button type="button" id="toPin"><span class="ico"><svg class="i"><use href="#i-key"/></svg></span><span class="lbl">改密碼</span><svg class="i chev"><use href="#i-next"/></svg></button>
+    </div>
+    <div class="note">紀錄由系統自動寫入，任何人都不能修改或刪除，每天另存備份。</div>
+  </section>
+
+  <section id="vRoll" hidden>
+    <div class="head"><button class="ghost" type="button" data-back><svg class="i"><use href="#i-back"/></svg></button><h2>上課點名</h2><span class="mute" id="rollDate"></span></div>
+    <div class="classes" id="classes"></div>
+    <div class="card" id="rollCard"><div id="stuList"></div></div>
+    <div class="bar">
+      <div class="sum" id="rollSum"></div>
+      <button class="primary" type="button" id="rollSend"><svg class="i"><use href="#i-check"/></svg><span id="rollSendTxt">送出點名</span></button>
+    </div>
+  </section>
+
+  <section id="vFix" hidden>
+    <div class="head"><button class="ghost" type="button" data-back="vHist"><svg class="i"><use href="#i-back"/></svg></button><h2>補登申請</h2></div>
+    <div class="mute">送出後要 Alvin 確認，才會算進工時。</div>
+    <form id="fixForm">
+      <label for="fDate">日期</label><input type="date" id="fDate" required>
+      <label>類型</label><div class="seg2" id="fType"><button type="button" aria-pressed="true" data-v="上班">上班</button><button type="button" aria-pressed="false" data-v="下班">下班</button></div>
+      <label for="fTime">實際時間</label><input type="time" id="fTime" required>
+      <label for="fReason">原因</label><textarea id="fReason" rows="3" required placeholder="例：手機沒電，16:00 已經到畫室"></textarea>
+      <button class="primary" type="submit">送出申請</button>
+    </form>
+  </section>
+
+  <section id="vPin" hidden>
+    <div class="head"><button class="ghost" type="button" data-back="vHist" id="pinBack"><svg class="i"><use href="#i-back"/></svg></button><h2 id="pinTitle">改密碼</h2></div>
+    <div class="mute" id="pinSub"></div>
+    <form id="pinForm">
+      <label for="p1">新密碼（4 位數字）</label><input id="p1" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="off" required>
+      <label for="p2">再輸入一次</label><input id="p2" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="off" required>
+      <button class="primary" type="submit">儲存密碼</button>
+    </form>
+  </section>
+</main>
+<div class="msg" id="msg" role="status"></div>
+<script>
+{
+/* 後端網址：Apps Script 部署網址（前端放在別的網站時用） */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzlPIsic9XFEjpni4TeVAg0Z67LUFlLPuHLTGxNLu1bn5loA9rYe-9Avkc0GgVhqFxi/exec';
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+let pin = store.get('yx_pin') || '';
+let deviceId = store.get('yx_dev');
+if (!deviceId) { deviceId = 'D' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); store.set('yx_dev', deviceId); }
+let entry = '', busy = false, cur = null, view = 'vLogin';
+const ICON = n => '<svg class="i"><use href="#i-' + n + '"/></svg>';
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2 = n => String(n).padStart(2, '0');
+const hm = m => Math.floor(m / 60) + ':' + pad2(m % 60);
+const clean = e => String(e && e.message ? e.message : e).replace(/^(Exception|Error):\s*/, '');
+
+if (/Line\//i.test(navigator.userAgent)) $('lineWarn').hidden = false;
+
+function call(fn, ...args){
+  if (window.google && google.script && google.script.run) {
+    return new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => no(clean(e)))[fn](...args));
+  }
+  return fetch(API_URL, { method: 'POST', credentials: 'omit', redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) })
+    .then(r => r.json(), () => { throw '連不上系統，請檢查網路後再試一次'; })
+    .then(r => { if (!r.ok) throw clean(r.error); return r.data; });
+}
+function show(v){
+  view = v;
+  ['vLogin','vMain','vHist','vRoll','vFix','vPin'].forEach(x => $(x).hidden = x !== v);
+  $('topbar').hidden = v === 'vLogin';
+  window.scrollTo(0, 0);
+}
+let msgT;
+function say(text, kind, wait){
+  const m = $('msg'); clearTimeout(msgT);
+  m.innerHTML = (wait ? '<span class="spin"></span>' : ICON(kind === 'err' ? 'alert' : kind === 'ok' ? 'check' : 'alert')) + '<span>' + esc(text) + '</span>';
+  m.className = 'msg show ' + (kind || 'info');
+  if (!wait) msgT = setTimeout(hush, kind === 'err' ? 6000 : 3500);
+}
+function hush(){ $('msg').className = 'msg'; }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-back]'); if (!b) return;
+  hush(); show(b.dataset.back || 'vMain');
+});
+
+function tick(){
+  const d = new Date();
+  $('clock').textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  $('dateTxt').textContent = d.toLocaleDateString('zh-TW', { month:'long', day:'numeric', weekday:'short' });
+}
+setInterval(tick, 1000); tick();
+
+function render(s){
+  cur = s;
+  const h = new Date().getHours();
+  $('hello').textContent = (h < 11 ? '早安，' : h < 18 ? '午安，' : '晚安，') + s.name;
+  $('radiusTxt').textContent = '畫室 ' + s.radius + 'm 內';
+  const sc = s.schedule;
+  $('schedCard').innerHTML = ICON('cal') + (sc
+    ? '<div style="flex:1">今天 <b>' + esc(sc.start) + '–' + esc(sc.end) + '</b>' + (sc.note ? '<div class="mute">' + esc(sc.note) + '</div>' : '') + '</div>'
+    : '<div style="flex:1" class="mute">今天沒有排班</div>');
+  const ins = s.punches.filter(p => p.type === '上班'), outs = s.punches.filter(p => p.type === '下班');
+  const lastIn = ins[ins.length - 1], lastOut = outs[outs.length - 1];
+  $('inTxt').textContent = lastIn ? lastIn.time + (lastIn.late > 0 ? ' 遲到' + lastIn.late + '分' : '') : '';
+  $('outTxt').textContent = lastOut ? lastOut.time : '';
+  const last = s.punches.length ? s.punches[s.punches.length - 1].type : null;
+  $('btnIn').disabled = last === '上班';
+  $('btnOut').disabled = last !== '上班';
+}
+
+/* 密碼鍵盤 */
+$('pad').innerHTML = ['1','2','3','4','5','6','7','8','9','','0','del'].map(k => k === '' ? '<span></span>' :
+  '<button type="button" data-k="' + k + '"' + (k === 'del' ? ' class="del" aria-label="刪除"' : '') + '>' + (k === 'del' ? ICON('del') : k) + '</button>').join('');
+function dots(){ [...$('pinDots').children].forEach((d, i) => d.className = entry[i] ? 'f' : ''); }
+$('pad').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b || busy) return;
+  const k = b.dataset.k;
+  entry = k === 'del' ? entry.slice(0, -1) : (entry + k).slice(0, 4);
+  dots();
+  if (entry.length === 4) doLogin(entry);
+});
+async function doLogin(p){
+  busy = true; say('確認中', 'info', true);
+  try {
+    const s = await call('login', p, deviceId);
+    pin = p; store.set('yx_pin', p); hush(); render(s);
+    if (s.firstBind) openPin(true); else show('vMain');
+  } catch (err) {
+    say(err, 'err'); store.del('yx_pin'); pin = ''; show('vLogin');
+  }
+  entry = ''; dots(); busy = false;
+}
+
+/* 打卡 */
+function locate(){
+  if (window.__mockLocate) return window.__mockLocate();
+  return new Promise((ok, no) => {
+    if (!navigator.geolocation) return no('這個瀏覽器不支援定位，請改用 Safari 或 Chrome');
+    navigator.geolocation.getCurrentPosition(
+      p => ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }),
+      e => no(e.code === 1 ? '定位權限沒開。iPhone：設定 › 隱私權與安全性 › 定位服務 › Safari 網站，改成「使用 App 期間」。Android：網址列左邊鎖頭 › 權限 › 位置 › 允許' : '抓不到定位，請到窗邊或打開 Wi-Fi 再試一次'),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  });
+}
+async function doPunch(type){
+  if (busy) return; busy = true;
+  $('btnIn').disabled = $('btnOut').disabled = true;
+  say('正在確認你的位置', 'info', true);
+  try {
+    const pos = await locate();
+    say('打卡中', 'info', true);
+    const s = await call('punch', pin, deviceId, type, pos.lat, pos.lng, pos.acc);
+    render(s); say(s.message, 'ok');
+  } catch (err) {
+    say(err, 'err');
+    if (cur) render(cur);
+  }
+  busy = false;
+}
+$('btnIn').addEventListener('click', () => doPunch('上班'));
+$('btnOut').addEventListener('click', () => doPunch('下班'));
+
+/* 詳細 */
+let ym = '';
+function shiftYm(v, n){ const [y, m] = v.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
+async function loadHist(){
+  $('hSum').innerHTML = '<div><b>–</b><span>工時</span></div><div><b>–</b><span>試算薪資</span></div><div><b>–</b><span>遲到</span></div>';
+  $('hList').innerHTML = ''; $('hFixCard').hidden = true; $('hNote').textContent = '';
+  $('hTitle').textContent = ym.replace('-', ' 年 ').replace(/ 0?(\d+)$/, ' $1') + ' 月';
+  try {
+    const h = await call('getHistory', pin, deviceId, ym);
+    $('hSum').innerHTML = '<div><b>' + hm(h.minutes) + '</b><span>工時</span></div>' +
+      '<div><b>' + Number(h.pay).toLocaleString() + '</b><span>試算薪資</span></div>' +
+      '<div><b>' + esc(h.lateN) + '</b><span>遲到次數</span></div>';
+    $('hNote').textContent = '工時按上下班打卡算到分鐘，乘以時薪 ' + h.rate + ' 元。' + (h.lateMin ? '本月遲到共 ' + h.lateMin + ' 分鐘，這段不算工時。' : '');
+    const days = {};
+    h.punches.forEach(p => (days[p.date] = days[p.date] || []).push(p));
+    const keys = Object.keys(days).sort().reverse();
+    $('hList').innerHTML = keys.length ? keys.map(d => {
+      const ps = days[d], i = ps.find(p => p.type === '上班'), o = [...ps].reverse().find(p => p.type === '下班');
+      const late = i && i.late > 0;
+      return '<li><span class="d">' + esc(+d.slice(5, 7) + '/' + +d.slice(8)) + '</span><span class="t">' + esc(i ? i.time : '--:--') + ' – ' + esc(o ? o.time : '--:--') + '</span>' +
+        (late ? '<span class="tag bad">遲到 ' + esc(i.late) + ' 分</span>' : !o ? '<span class="tag warn">缺下班卡</span>' : '') + '</li>';
+    }).join('') : '<li><span class="mute">這個月沒有紀錄</span></li>';
+    $('hFixCard').hidden = !h.fixes.length;
+    $('hFix').innerHTML = h.fixes.map(f => '<li><span class="d">' + esc(+f.date.slice(5, 7) + '/' + +f.date.slice(8)) + '</span><span class="t">' + esc(f.type + ' ' + f.time) + '</span><span class="tag ' + (f.status === '核准' ? 'ok' : f.status === '退回' ? 'bad' : 'warn') + '">' + esc(f.status) + '</span></li>').join('');
+  } catch (err) { say(err, 'err'); }
+}
+$('toHist').addEventListener('click', () => { const d = new Date(); ym = d.getFullYear() + '-' + pad2(d.getMonth() + 1); show('vHist'); loadHist(); });
+$('mPrev').addEventListener('click', () => { ym = shiftYm(ym, -1); loadHist(); });
+$('mNext').addEventListener('click', () => { ym = shiftYm(ym, 1); loadHist(); });
+
+/* 補登 */
+$('toFix').addEventListener('click', () => {
+  const d = new Date();
+  $('fDate').value = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  hush(); show('vFix');
+});
+$('fType').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; [...$('fType').children].forEach(x => x.setAttribute('aria-pressed', x === b)); });
+$('fixForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (busy) return; busy = true;
+  const type = $('fType').querySelector('[aria-pressed=true]').dataset.v;
+  try {
+    const t = await call('requestFix', pin, deviceId, $('fDate').value, type, $('fTime').value, $('fReason').value);
+    $('fReason').value = ''; show('vHist'); loadHist(); say(t, 'ok');
+  } catch (err) { say(err, 'err'); }
+  busy = false;
+});
+
+/* 改密碼 */
+function openPin(first){
+  $('pinTitle').textContent = first ? '設定你的密碼' : '改密碼';
+  $('pinSub').textContent = first ? '這支手機已經綁定你。請換成只有你知道的 4 位數字，之後換手機登入要用這組。' : '輸入新的 4 位數字密碼。';
+  $('pinBack').hidden = first;
+  $('p1').value = $('p2').value = ''; hush(); show('vPin');
+}
+$('toPin').addEventListener('click', () => openPin(false));
+$('pinForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (busy) return;
+  const a = $('p1').value.trim(), b = $('p2').value.trim();
+  if (!/^\d{4}$/.test(a)) return say('密碼要 4 位數字', 'err');
+  if (a !== b) return say('兩次輸入不一樣', 'err');
+  busy = true;
+  try { const t = await call('changePin', pin, deviceId, a); pin = a; store.set('yx_pin', a); show('vMain'); say(t, 'ok'); }
+  catch (err) { say(err, 'err'); }
+  busy = false;
+});
+
+/* 點名 */
+let roll = null, marks = {};
+function drawRoll(){
+  const r = roll;
+  $('rollDate').textContent = +r.today.slice(5, 7) + '/' + +r.today.slice(8);
+  $('classes').innerHTML = r.classes.map(c => '<button type="button" data-c="' + esc(c.name) + '" aria-pressed="' + (c.name === r.cls) + '">' + esc(c.name) + (c.weekday ? '（' + esc(c.weekday) + '）' : '') + '</button>').join('');
+  if (!r.students.length) {
+    $('stuList').innerHTML = '<p class="mute">' + (r.classes.length ? '這個班還沒有學生，請 Alvin 在試算表「學生」分頁新增。' : '還沒有班級，請 Alvin 在試算表「班級」分頁新增。') + '</p>';
+  } else {
+    $('stuList').innerHTML = r.students.map((s, i) => {
+      const low = s.remain <= 2;
+      return '<div class="stu"><div class="nm"><b>' + esc(s.name) + '</b><span class="tag ' + (s.remain <= 0 ? 'bad' : low ? 'warn' : '') + '">剩 ' + esc(s.remain) + ' 堂</span></div>' +
+        '<div class="tri" data-i="' + i + '">' + [['出席','check'],['請假','moon'],['缺席','x']].map(([v, ic]) =>
+          '<button type="button" data-s="' + v + '" aria-pressed="' + (marks[s.name] === v) + '">' + ICON(ic) + v + '</button>').join('') + '</div></div>';
+    }).join('');
+  }
+  sumRoll();
+}
+function sumRoll(){
+  const n = { 出席: 0, 請假: 0, 缺席: 0 }; let empty = 0;
+  roll.students.forEach(s => marks[s.name] ? n[marks[s.name]]++ : empty++);
+  $('rollSum').textContent = roll.students.length ? '出席 ' + n.出席 + '・請假 ' + n.請假 + '・缺席 ' + n.缺席 + (empty ? '・還沒點 ' + empty : '') + (roll.submitted ? '（今天已送過，再送會更正）' : '') : '';
+  $('rollSend').disabled = !roll.students.length || empty > 0;
+  $('rollSendTxt').textContent = empty ? '還有 ' + empty + ' 人沒點' : roll.submitted ? '更正點名' : '送出點名';
+}
+async function loadRoll(cls){
+  say('讀取名單', 'info', true);
+  try {
+    roll = await call('getRoll', pin, deviceId, cls || '');
+    marks = {}; roll.students.forEach(s => { if (s.status) marks[s.name] = s.status; });
+    hush(); drawRoll();
+  } catch (err) { say(err, 'err'); }
+}
+$('toRoll').addEventListener('click', () => { show('vRoll'); $('stuList').innerHTML = ''; $('classes').innerHTML = ''; loadRoll(''); });
+$('classes').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) loadRoll(b.dataset.c); });
+$('stuList').addEventListener('click', e => {
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  const s = roll.students[+b.parentNode.dataset.i];
+  marks[s.name] = b.dataset.s;
+  [...b.parentNode.children].forEach(x => x.setAttribute('aria-pressed', x === b));
+  sumRoll();
+});
+$('rollSend').addEventListener('click', async () => {
+  if (busy) return; busy = true;
+  say('送出中', 'info', true);
+  try {
+    const list = roll.students.map(s => ({ name: s.name, status: marks[s.name] }));
+    const r = await call('submitRoll', pin, deviceId, roll.cls, list);
+    roll = r; marks = {}; r.students.forEach(s => { if (s.status) marks[s.name] = s.status; });
+    drawRoll(); say(r.message, 'ok');
+  } catch (err) { say(err, 'err'); }
+  busy = false;
+});
+
+$('logout').addEventListener('click', () => { store.del('yx_pin'); pin = ''; hush(); show('vLogin'); });
+if (pin) doLogin(pin); else show('vLogin');
+}
+</script>
+</body>
+</html>
