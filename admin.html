@@ -632,6 +632,23 @@ span.sc.today b{color:var(--blue)}
 @media(max-width:699px){.mgb span{display:none}.mgb em{font-size:10px}.wkbar .wks{margin-left:auto}}
 @media(min-width:700px){.mg{padding:10px 10px 8px}.mgc{min-height:112px;padding:6px 4px 8px}.mgb{padding:5px 7px}.mgb b,.mgb span,.mgb em{font-size:13px}.mgb span{font-weight:600}}
 .acts{display:contents}
+.hello .repgo{margin-left:auto}.hello .todobtn+.repgo{margin-left:8px}
+.reptiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 6px}
+@media(min-width:900px){.reptiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.group .row>i{font-style:normal}
+.reptiles>div{background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.reptiles b{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.reptiles span{font-size:13px;color:var(--mute)}.reptiles small{font-size:12px;color:var(--mute);margin-top:4px}
+.repbars{display:flex;align-items:flex-end;gap:6px;height:150px;padding:16px 16px 10px}
+.repbar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
+.repbar i{display:block;width:100%;max-width:34px;border-radius:5px 5px 2px 2px;background:rgba(0,122,255,.28)}.repbar i.on{background:var(--blue)}
+.repbar span{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.reptbl{overflow-x:auto;scrollbar-width:none}.reptbl::-webkit-scrollbar{display:none}
+.reptbl table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.reptbl th,.reptbl td{padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(60,60,67,.1)}
+.reptbl thead th{font-size:12px;font-weight:400;color:var(--mute)}
+.reptbl th:first-child{text-align:left;padding-left:16px;position:sticky;left:0;background:var(--card);font-weight:600}
+.reptbl tbody tr:last-child th,.reptbl tbody tr:last-child td{border-bottom:0}
 .syncsum{display:flex;align-items:baseline;justify-content:space-between;gap:10px;background:rgba(52,199,89,.14);color:#1e8e3e;border-radius:12px;padding:12px 14px;margin:4px 0 12px}
 .syncsum.run{background:rgba(255,159,10,.16);color:#9a5b00}.syncsum.bad{background:#ffe5e3;color:var(--bad)}
 .syncsum b{font-size:16px}.syncsum span{font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}
@@ -986,6 +1003,52 @@ const STU_ = {
   payList(ctx, key) {
     return ctx.students.filter(s => s.on || STU_.pay(ctx, s.name, key)).map(s => Object.assign({ name: s.name, cls: s.cls, slot: STU_.label(s.slot) || s.cls }, STU_.bill(ctx, s.name, key)))
       .filter(b => b.autoLessons > 0 || b.row);
+  },
+  // 試上費：固定價，不用每次填。設定裡有填（settings.trialPrices[班名]）就用設定的，沒有就兒童 300、進階 400，其他班先當 0
+  trialPrice(ctx, cls) { const t = (ctx.settings.trialPrices || {})[cls]; if (t != null && t !== '' && !isNaN(Number(t))) return Number(t); return /兒童/.test(cls) ? 300 : /進階/.test(cls) ? 400 : 0; },
+  // 報表（只給後台）：最近 n 個月每月的營收、新生、試上、轉正、在學、離開、出席。指標要加，在 months 的每一格多放一個欄位就好
+  // 學生的 src＝來源、left＝離開日、why＝離開原因（試算表「學生」分頁後面的欄位，沒填就是空白）
+  report(ctx, today, n) {
+    n = n || 12;
+    const yms = []; for (let i = n - 1; i >= 0; i--) yms.push(STU_.addMonths(today.slice(0, 7) + '-01', -i).slice(0, 7));
+    const M = {}; yms.forEach(ym => M[ym] = { ym: ym, rev: 0, paidN: 0, newStu: 0, trials: 0, trialRev: 0, conv: 0, active: 0, left: 0, ok: 0, lv: 0, ab: 0 });
+    const endOf = ym => STU_.addDays(STU_.addMonths(ym + '-01', 1), -1);
+    const trialOf = {}; ctx.makeups.filter(m => !m.cancel && m.kind === '試上' && m.date).forEach(m => { if (!trialOf[m.name] || m.date < trialOf[m.name]) trialOf[m.name] = m.date; });
+    const firstChg = name => ctx.changes.filter(c => c.name === name && c.date).map(c => c.date).sort()[0] || '';
+    const clsOf = s => s.cls !== '試上' ? s.cls : ((STU_.parse(s.slot)[0] || {}).cls || '');   // 試上轉正後班級欄可能還寫著「試上」，以固定時段為準
+    const reg = ctx.students.filter(s => s.cls !== '試上' || s.slot);
+    const joinOf = s => s.termStart || firstChg(s.name) || '';
+    const src = {}, cls = {}, why = {}; let noLeft = 0, noSrc = 0, convN = 0, convDays = 0;
+    const srcOf = s => { const k = s.src || '沒填'; return src[k] || (src[k] = { k: k, n: 0, trial: 0, conv: 0, rev: 0 }); };
+    Object.keys(trialOf).forEach(name => { const s = STU_.stu(ctx, name), d = trialOf[name]; if (M[d.slice(0, 7)]) M[d.slice(0, 7)].trials++; if (s) srcOf(s).trial++; });
+    reg.forEach(s => {
+      const j = joinOf(s), gone = !s.on, left = gone ? (s.left || '') : '';
+      if (gone && !left) noLeft++;
+      if (!s.src) noSrc++;
+      srcOf(s).n++;
+      if (j && M[j.slice(0, 7)]) M[j.slice(0, 7)].newStu++;
+      if (trialOf[s.name]) { const cd = j && j >= trialOf[s.name] ? j : firstChg(s.name) || j || trialOf[s.name]; srcOf(s).conv++; convN++;
+        convDays += Math.max(0, Math.round((new Date(cd + 'T12:00:00Z') - new Date(trialOf[s.name] + 'T12:00:00Z')) / 864e5)); if (M[cd.slice(0, 7)]) M[cd.slice(0, 7)].conv++; }
+      if (left && M[left.slice(0, 7)]) { M[left.slice(0, 7)].left++; const w = s.why || '沒填'; why[w] = (why[w] || 0) + 1; }
+      yms.forEach(ym => { const e = endOf(ym) > today ? today : endOf(ym); if ((!j || j <= e) && (!gone || (left && left > e))) M[ym].active++; });
+      if (s.on) { const c = clsOf(s) || '其他'; (cls[c] || (cls[c] = { k: c, active: 0, rev: 0 })).active++; }
+    });
+    (ctx.pays || []).filter(p => p.paid && p.date && M[p.date.slice(0, 7)] && STU_.pay(ctx, p.name, p.term) === p).forEach(p => {
+      const b = STU_.bill(ctx, p.name, p.term), s = STU_.stu(ctx, p.name), m = M[p.date.slice(0, 7)];
+      m.rev += b.amount; m.paidN++;
+      if (s) { srcOf(s).rev += b.amount; const c = clsOf(s) || '其他'; (cls[c] || (cls[c] = { k: c, active: 0, rev: 0 })).rev += b.amount; }
+    });
+    ctx.roll.filter(r => !r.void && r.date && M[r.date.slice(0, 7)] && r.note !== '試上').forEach(r => { const m = M[r.date.slice(0, 7)]; r.status === '出席' ? m.ok++ : r.status === '請假' ? m.lv++ : r.status === '缺席' ? m.ab++ : 0; });
+    // 試上收入：已經到的試上（沒被記請假／缺席）照固定價算在試上那個月；另開時段的看學生備註寫想上哪個班
+    let trialRev = 0;
+    ctx.makeups.filter(m => !m.cancel && m.kind === '試上' && m.date && m.date <= today && M[m.date.slice(0, 7)]).forEach(m => {
+      const r = STU_.mark(ctx, m.name, m.date, m.cls); if (r && r.status !== '出席') return;
+      const s = STU_.stu(ctx, m.name), want = STU_.isCustom(m.cls) ? ((ctx.classes.find(c => s && (s.note || '').indexOf(c.name) >= 0) || {}).name || (s ? clsOf(s) : '')) : m.cls;
+      const f = STU_.trialPrice(ctx, want); M[m.date.slice(0, 7)].trialRev += f; trialRev += f;
+    });
+    const tn = Object.keys(trialOf).length;
+    return { today: today, months: yms.map(ym => M[ym]), src: Object.keys(src).map(k => src[k]).sort((a, b) => b.n - a.n), cls: Object.keys(cls).map(k => cls[k]).sort((a, b) => b.active - a.active),
+      why: Object.keys(why).map(k => ({ k: k, n: why[k] })).sort((a, b) => b.n - a.n), trial: { n: tn, conv: convN, days: convN ? Math.round(convDays / convN) : 0, rev: trialRev }, noLeft: noLeft, noSrc: noSrc, total: reg.filter(s => s.on).length };
   },
   // 接下來幾週可以排補課的堂次
   upcoming(ctx, today, weeks) {
@@ -1345,8 +1408,8 @@ $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   say('登入中', 'info', true);
   try {
-    const r = await call('adminLogin', $('pass').value);
-    token = r.token; store.set('yx_adm', token);
+    const r = await call('adminLogin', $('pass').value, ym, true);
+    token = r.token; store.set('yx_adm', token); preData = r.data || null;
     if ($('remember').checked) store.set('yx_admk', $('pass').value); else store.del('yx_admk');
     $('pass').value = '';
     await load();
@@ -1359,9 +1422,10 @@ async function tryOpen(){
     const x = await call1('adminLogin', ''); token = x.token; store.set('yx_adm', token); return true; }
   catch (e) { return false; }
 }
+let preData = null;   // 登入時後台順便帶回來的整包資料，下一次 load 直接用，少等一趟
 async function relogin(){
   const k = store.get('yx_admk'); if (!k) return tryOpen();
-  try { const r = await call('adminLogin', k); token = r.token; store.set('yx_adm', token); return true; }
+  try { const r = await call('adminLogin', k, ym, true); token = r.token; store.set('yx_adm', token); preData = r.data || null; return true; }
   catch (e) { if (/密碼/.test(clean(e))) store.del('yx_admk'); return false; }
 }
 const nowYm = () => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); };
@@ -1372,7 +1436,7 @@ async function load(quiet){
   if (!token && !(await relogin())) { D = null; showMain(false); hush(); return; }
   try {
     const w0 = wseq; loadAt = Date.now();
-    const d = await call('adminData', token, ym);
+    const d = preData || await call('adminData', token, ym); preData = null;
     if (w0 !== wseq) return dataSoon();
     cache.set('data:' + d.ym, d);
     if (runN) return;
@@ -1431,12 +1495,47 @@ function draw(){
   $('testTxt').textContent = '目前打卡地點是測試地點「' + D.loc.name + '」';
   $('gear').setAttribute('aria-pressed', tab === 'loc');
   let head = '';
+  if (tab === 'rep') head = '<div class="head"><button class="ghost" type="button" data-t="home" aria-label="返回">' + ICON('back') + '</button><h2>報表</h2></div>';
   if (tab === 'loc') head = '<div class="head"><button class="ghost" type="button" data-t="' + prevTab + '" aria-label="返回">' + ICON('back') + '</button><h2>設定</h2></div>';
   else if (SUBS[top] && !(tab === 'stu' && stuName)) head = '<div class="subtabs" role="tablist">' + SUBS[top].map(([k, t]) => '<button type="button" role="tab" data-t="' + k + '" aria-selected="' + (tab === k) + '">' + t + (k === 'fix' && pend ? '<span class="badge">' + pend + '</span>' : '') + '</button>').join('') + '</div>';
-  let body = ({ home: paneHome, sched: paneSched, stu: paneStu, fix: paneFix, staff: paneStaff, month: paneMonth, loc: paneLoc, pay: panePay, week: paneWeekly })[tab]();
+  let body = ({ home: paneHome, sched: paneSched, stu: paneStu, fix: paneFix, staff: paneStaff, month: paneMonth, loc: paneLoc, pay: panePay, week: paneWeekly, rep: paneRep })[tab]();
   // 內容一開頭就是搜尋欄（學生 › 課程）：和小分頁排在同一行
   if (head.indexOf('class="subtabs"') > 0 && body.indexOf('<div class="search">') === 0) { const cut = body.indexOf('</div>') + 6; head = '<div class="subrow">' + head + body.slice(0, cut) + '</div>'; body = body.slice(cut); }
   $('pane').innerHTML = head + body;
+}
+// ==== 報表：每月營收、新生、試上轉正、在學、離開、出席。要加新指標：在 REP_COLS 多放一行（標題、怎麼從那個月的資料算出來）
+let repD = null, repErr = '', repBusy = false;
+const pct = (a, b) => b ? Math.round(a * 100 / b) + '%' : '–';
+const REP_COLS = [
+  ['學費', m => '$' + money(m.rev)], ['繳費筆數', m => m.paidN], ['試上費', m => '$' + money(m.trialRev || 0)], ['新生', m => m.newStu], ['試上', m => m.trials], ['轉正', m => m.conv],
+  ['在學', m => m.active], ['離開', m => m.left], ['出席率', m => pct(m.ok, m.ok + m.lv + m.ab)],
+  ['薪水', m => m.payroll == null ? '–' : '$' + money(m.payroll)], ['收入－薪水', m => m.payroll == null ? '–' : '$' + money(m.rev + (m.trialRev || 0) - m.payroll)]
+];
+async function loadRep(){
+  if (repBusy) return; repBusy = true; repErr = '';
+  try { repD = await call('adminReport', token); } catch (e) { repErr = clean(e); }
+  repBusy = false; if (tab === 'rep') redraw();
+}
+function repText(){ const ms = repD.months.slice().reverse(); return ['月份'].concat(REP_COLS.map(c => c[0])).join('\t') + '\n' + ms.map(m => [m.ym].concat(REP_COLS.map(c => String(c[1](m)).replace(/[$,]/g, ''))).join('\t')).join('\n'); }
+function paneRep(){
+  if (!repD) return '<div class="group"><div class="row empty">' + (repErr ? esc(repErr) : '計算中…') + '</div></div>';
+  const R = repD, has = m => m.rev || m.trialRev || m.newStu || m.trials || m.ok || m.lv || m.ab || m.left, fi = Math.max(0, R.months.findIndex(has)), ms = R.months.slice(Math.min(fi, R.months.length - 1)).reverse(), cur = ms[0], prev = ms[1] || {}, top = Math.max.apply(null, R.months.map(m => m.rev + (m.trialRev || 0)).concat([1]));
+  const ymL = ym => Number(ym.slice(5)) + ' 月', dlt = (a, b) => b == null ? '' : a === b ? '跟上月一樣' : (a > b ? '比上月多 ' : '比上月少 ') + money(Math.abs(a - b));
+  const tile = (lb, v, sub) => '<div><b>' + v + '</b><span>' + lb + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+  let h = '<div class="sub"><h3>' + Number(cur.ym.slice(0, 4)) + ' 年 ' + ymL(cur.ym) + '</h3><button class="add" type="button" data-repre>' + ICON('refresh') + '重算</button></div>' +
+    '<div class="reptiles">' + tile('這個月營收', '$' + money(cur.rev + (cur.trialRev || 0)), (cur.trialRev ? '含試上費 $' + money(cur.trialRev) + '・' : '') + dlt(cur.rev + (cur.trialRev || 0), prev.rev == null ? null : prev.rev + (prev.trialRev || 0))) + tile('在學學生', R.total, '這個月新生 ' + cur.newStu + '、離開 ' + cur.left) +
+    tile('試上轉正', pct(R.trial.conv, R.trial.n), R.trial.n ? '試上 ' + R.trial.n + ' 位，轉正 ' + R.trial.conv + ' 位' + (R.trial.conv ? '，平均 ' + R.trial.days + ' 天' : '') + (R.trial.rev ? '・試上費 $' + money(R.trial.rev) : '') : '還沒有試上紀錄') +
+    tile('這個月出席率', pct(cur.ok, cur.ok + cur.lv + cur.ab), '請假 ' + cur.lv + '、缺席 ' + cur.ab) + '</div>';
+  h += '<div class="sub"><h3>每月營收</h3></div><div class="group repbars">' + R.months.map(m => '<div class="repbar"><i style="height:' + Math.max(2, Math.round((m.rev + (m.trialRev || 0)) * 100 / top)) + '%"' + (m.ym === cur.ym ? ' class="on"' : '') + '></i><span>' + Number(m.ym.slice(5)) + '</span></div>').join('') + '</div>';
+  h += '<div class="sub"><h3>每月明細</h3><button class="add" type="button" data-repcp>' + ICON('copy') + '複製表格</button></div><div class="group reptbl"><table><thead><tr><th>月份</th>' + REP_COLS.map(c => '<th>' + c[0] + '</th>').join('') + '</tr></thead><tbody>' +
+    ms.map(m => '<tr><th>' + m.ym.slice(2).replace('-', '/') + '</th>' + REP_COLS.map(c => '<td>' + c[1](m) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+  const list = (title, rows, empty) => '<div class="sub"><h3>' + title + '</h3></div><div class="group">' + (rows.length ? rows.join('') : '<div class="row empty">' + empty + '</div>') + '</div>';
+  h += list('學生從哪裡來', R.src.map(x => '<div class="row"><span class="main">' + esc(x.k) + '<small>試上 ' + x.trial + '・轉正 ' + x.conv + '・營收 $' + money(x.rev) + '</small></span><i>' + x.n + ' 位</i></div>'), '還沒有資料');
+  h += list('各班', R.cls.filter(x => x.k !== '試上').map(x => '<div class="row"><span class="main">' + esc(x.k) + '<small>近 12 個月營收 $' + money(x.rev) + '</small></span><i>在學 ' + x.active + ' 位</i></div>'), '還沒有資料');
+  h += list('離開原因（近 12 個月）', R.why.map(x => '<div class="row"><span class="main">' + esc(x.k) + '</span><i>' + x.n + ' 位</i></div>'), '這段時間沒有人離開');
+  const miss = [R.noSrc ? R.noSrc + ' 位學生沒填來源' : '', R.noLeft ? R.noLeft + ' 位停用的學生沒填離開日' : ''].filter(Boolean);
+  h += '<div class="hint">學費照繳費日算在那個月；試上費照固定價（兒童 300、進階 400）自動算，不用填。' + (miss.length ? miss.join('，') + '，到學生的「編輯資料」補上，數字才準。' : '') + '</div>';
+  return h;
 }
 // 切分頁時內容淡入、微微上移一下（只動 opacity 和 transform，跑完就拿掉，平常重畫不會跑）
 function paneIn(){ const el = $('pane'); if (!el || !el.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
@@ -1447,6 +1546,7 @@ function goTab(k){
   if (k === 'loc' && tab !== 'loc') prevTab = tab;
   tab = k; setDirty = false;
   if (tab === 'pay') syncPays();
+  if (tab === 'rep') loadRep();
   draw(); window.scrollTo(0, 0); paneIn();
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; const k = b.dataset.t;
@@ -1850,7 +1950,7 @@ function todoItems(){
 function paneHome(){
   if (!payCur) loadPayCur();
   const d = new Date(D.today + 'T12:00:00'), todo = todoItems();
-  let h = '<div class="hello"><span>' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日　星期' + wdOf(D.today) + '</span>' + (todo.length ? '<button class="todobtn" type="button" data-todo aria-label="待處理 ' + todo.length + ' 件">' + ICON('alert') + '待處理<b>' + todo.length + '</b></button>' : '') + '</div>';
+  let h = '<div class="hello"><span>' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日　星期' + wdOf(D.today) + '</span>' + (todo.length ? '<button class="todobtn" type="button" data-todo aria-label="待處理 ' + todo.length + ' 件">' + ICON('alert') + '待處理<b>' + todo.length + '</b></button>' : '') + (D.report === true ? '<button class="add pill repgo" type="button" data-t="rep">報表</button>' : '') + '</div>';
   const tk = termKey(D.today), miss = termMiss(tk);
   if (miss) h += '<div class="loadline"><span class="spin"></span>學生名單更新中，還有 ' + miss + ' 位的請假、補課沒讀到</div>';
   h += dayBlock(D.today, '今天的課');
@@ -2514,9 +2614,9 @@ function trialSheet(pre){
     '<div class="fl">哪一天來試上</div><div id="trD">' + dayH() + '</div>' +
     '<div class="fl">上哪一堂</div><div id="trS">' + sesH() + '</div>' +
     '<div id="trLw"' + (STU_.isCustom(cls) ? '' : ' hidden') + '><div class="fl">想上哪個班</div><div id="trL">' + lvH() + '</div></div>' +
-    (hasEx ? '<div class="fl">家長聯絡資料（可不填）</div><div class="form">' + PARENT.slice(0, 2).map(([k, lb, type, ph]) => '<label class="f"><span>' + lb + '</span><input data-tex="' + esc(k) + '" type="' + type + '"' + (type === 'tel' ? ' inputmode="tel"' : '') + ' autocomplete="off" placeholder="' + esc(ph) + '"></label>').join('') + '</div>' : '') +
+    (hasEx ? '<div class="fl">家長聯絡資料（可不填）</div><div class="form">' + PARENT.slice(0, 2).map(([k, lb, type, ph]) => '<label class="f"><span>' + lb + '</span><input data-tex="' + esc(k) + '" type="' + type + '"' + (type === 'tel' ? ' inputmode="tel"' : '') + ' autocomplete="off" placeholder="' + esc(ph) + '"></label>').join('') + '<label class="f"><span>來源</span>' + optSel('來源', SRC, '', 'data-tex') + '</label></div>' : '') +
     '<div class="fl">備註（可不填）</div><div class="group"><div class="row"><input id="trM" type="text" autocomplete="off" placeholder="例：媽媽 LINE 約的、對素描有興趣" style="flex:1;border:0;background:none;font-size:17px;min-width:0"></div></div>' +
-    '<div class="hint">試上不算堂數和學費。之後要正式上課，到他的學生頁按「換時段・升班」。</div>';
+    '<div class="hint">試上不算堂數；試上費照固定價自動記到報表。之後要正式上課，到他的學生頁按「換時段・升班」。</div>';
   const bg = openSheet('新增試上', body, async () => {
     const name = bg.querySelector('#trN').value.trim(), memo = bg.querySelector('#trM').value.trim();
     if (!name) { say('請填小朋友的名字', 'err'); throw 0; }
@@ -2525,7 +2625,7 @@ function trialSheet(pre){
     if (old && String(old.v[8] || '').trim()) { say(name + ' 已經是固定上課的學生。要讓他這次來上別堂，請用調課。', 'err'); throw 0; }
     if (rosterAt(ds, cls).list.some(x => x.name === name)) { say(name + ' 已經在這堂的名單裡', 'err'); throw 0; }
     const want = STU_.isCustom(cls) ? lvSel : cls, ex = {};   // 班級欄寫「試上」：沒有固定時段的學生會被當成整班都上，試上的不能這樣算
-    bg.querySelectorAll('[data-tex]').forEach(el => { if (el.value.trim()) ex[el.dataset.tex] = el.value.trim(); });
+    bg.querySelectorAll('[data-tex]').forEach(el => { if (el.value.trim()) ex[el.dataset.tex] = el.value.trim(); }); ex['建立時間'] = D.today;
     const v = [name, '試上', 0, 0, 0, '是', '', [md(ds) + ' 試上' + (want ? ' ' + want : ''), memo].filter(Boolean).join('；'), '', ''];
     if (!old) { if (hasEx) await run('adminSave', 'stu', 0, v, '', ex); else await run('adminSave', 'stu', 0, v, ''); }
     await stuAct('trial', { name, date: ds, cls, term: termKey(ds) });
@@ -3134,6 +3234,9 @@ const FORMS = {
            hint: '選了目前上課時段，點名名單和每期堂數就會自動排。之後要換時段，到學生頁按「換時段」，才會留下紀錄。第一堂＝這期從哪天開始算錢。家長資料只在後台看得到。' }
 };
 const PARENT = [['家長姓名', '姓名', 'text', '例：王小姐'], ['家長電話', '電話', 'tel', '0912 345 678'], ['住家地址', '住址', 'text', ''], ['家長LINE ID', 'LINE ID', 'text', '']];
+// 分析用的欄位：學生從哪裡來、為什麼離開（存在學生分頁後面的欄位）
+const SRC = ['FB／IG 廣告', 'Google 搜尋', 'Google 地圖', '朋友介紹', '路過', '其他'], WHY = ['搬家', '時間配合不上', '學費考量', '課業升學', '沒興趣了', '其他'];
+const optSel = (key, list, cur, attr) => '<select ' + (attr || 'data-ex') + '="' + key + '"><option value="">還沒填</option>' + list.concat(cur && list.indexOf(cur) < 0 ? [cur] : []).map(o => '<option' + (o === cur ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
 function parentBlock(rec){
   if (!rec || !rec.ex) return '';
   const e = rec.ex, tel = String(e['家長電話'] || '').replace(/[^\d+]/g, '');
@@ -3385,7 +3488,10 @@ function editRec(kind, row, preset, grpRows){
   groups.forEach((g, gi) => {
     if (gi) body += '</div>';
     if (g === 'PARENT') {
-      body += '<div class="fl">家長聯絡資料</div><div class="form">' + PARENT.map(([k, lb, type, ph]) => '<label class="f"><span>' + lb + '</span><input data-ex="' + esc(k) + '" type="' + type + '"' + (type === 'tel' ? ' inputmode="tel" autocomplete="off"' : '') + ' value="' + esc(ex[k] || '') + '" placeholder="' + esc(ph) + '"></label>').join('');
+      body += '<div class="fl">家長聯絡資料</div><div class="form">' + PARENT.map(([k, lb, type, ph]) => '<label class="f"><span>' + lb + '</span><input data-ex="' + esc(k) + '" type="' + type + '"' + (type === 'tel' ? ' inputmode="tel" autocomplete="off"' : '') + ' value="' + esc(ex[k] || '') + '" placeholder="' + esc(ph) + '"></label>').join('') +
+        '</div><div class="fl">怎麼知道畫室的</div><div class="form"><label class="f"><span>來源</span>' + optSel('來源', SRC, ex['來源']) + '</label>' +
+        '<label class="f lvf"' + (v[5] === '否' ? '' : ' hidden') + '><span>離開日</span><input data-ex="離開日" type="date" value="' + esc(ex['離開日'] || '') + '"></label>' +
+        '<label class="f lvf"' + (v[5] === '否' ? '' : ' hidden') + '><span>離開原因</span>' + optSel('離開原因', WHY, ex['離開原因']) + '</label>';
       return;
     }
     if (gi) body += '<div class="fl">' + (kind === 'stu' ? '其他' : '') + '</div><div class="form">';
@@ -3436,6 +3542,8 @@ function editRec(kind, row, preset, grpRows){
       return;
     }
     bg.querySelectorAll('[data-ex]').forEach(el => ex[el.dataset.ex] = el.value.trim());
+    if (hasEx) { if (v[5] !== '否') { if ('離開日' in ex) ex['離開日'] = ''; if ('離開原因' in ex) ex['離開原因'] = ''; } else if (!ex['離開日']) ex['離開日'] = D.today;
+      if (!rec) ex['建立時間'] = D.today; }
     if (hasEx) await run('adminSave', kind, rec ? rec.row : 0, v, rec ? rec.sig : '', ex);
     else await run('adminSave', kind, rec ? rec.row : 0, v, rec ? rec.sig : '');
     if (kind === 'stu' && stuName) openStu(v[0]);
@@ -3444,6 +3552,8 @@ function editRec(kind, row, preset, grpRows){
     if (a) { close(); stuTerm = ''; stuFrom = { tab, y: window.scrollY }; tab = 'stu'; setTimeout(() => openStu(a.dataset.cstu), 220); return; }
     if (e.target.closest('[data-cadd]')) { close(); setTimeout(() => slotAddSheet(cslot), 220); } });
   bg0.addEventListener('click', e => { if (pickCtl) pickCtl.click(e, bg0); });
+  if (hasEx) bg0.addEventListener('change', e => { if (!e.target.matches('select[data-i="5"]')) return; const off = e.target.value === '否';
+    bg0.querySelectorAll('.lvf').forEach(x => x.hidden = !off); const d = bg0.querySelector('[data-ex="離開日"]'); if (off && d && !d.value) d.value = D.today; });
 }
 function editStaff(name){
   const s = D.staff.find(x => x.name === name);
@@ -3580,6 +3690,8 @@ $('pane').addEventListener('click', e => {
   if ((b = t.closest('[data-person]'))) { personSheet(b.dataset.person); return; }
   if (t.closest('[data-onelesson]')) { oneLessonSheet(); return; }
   if ((b = t.closest('[data-wkv]'))) { wkView = b.dataset.wkv; store.set('yx_wkv', wkView); redraw(); return; }
+  if (t.closest('[data-repre]')) { repD = null; redraw(); loadRep(); return; }
+  if (t.closest('[data-repcp]')) { copyText(repText(), '每月明細'); return; }
   if ((b = t.closest('[data-wks]'))) { wkSpan = b.dataset.wks; store.set('yx_wks', wkSpan); redraw(); return; }
   if ((b = t.closest('[data-moo]'))) { const n = Number(b.dataset.moo); moOff = n ? Math.max(-3, Math.min(6, moOff + n)) : 0; redraw(); return; }
   if ((b = t.closest('[data-wko]'))) { const n = Number(b.dataset.wko); wkOff = n ? Math.max(-8, Math.min(26, wkOff + n)) : 0; redraw(); return; }
