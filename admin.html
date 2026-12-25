@@ -387,6 +387,7 @@ a.row{color:inherit;text-decoration:none}
 .main.plain{text-align:left;min-height:44px;padding:0;font-size:16px}
 .head .add{margin-left:auto}
 /* 第二層選單：學生（課程／繳費）、老師（出勤／薪水／排班／帳號） */
+.hint .inl{color:var(--blue);font-size:inherit;padding:0;min-height:0;display:inline;text-decoration:underline;text-underline-offset:2px}
 /* 日曆標題列：換月／換週在左，「月｜週」小標籤在右上角 */
 .calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 10px}
 .calhead.wk{padding:0 2px 12px}
@@ -1277,7 +1278,8 @@ const warmed = {};
 function needTerms(tks){ const now = termKey(D.today); tks.forEach(tk => { if (tk !== now && !warmed[tk]) { warmed[tk] = 1; warm(tk); } }); }
 function paneWeekly(){
   const todayWd = wdOf(D.today);
-  let h = '<div class="hint" style="margin:0 4px">每週固定誰上哪一堂。這裡改了，之後每一週都會跟著變；只改某一天請到「行事曆」點那一天。</div><div class="weekgrid">';
+  let h = '<div class="sub"><h3>每週固定班表</h3><button class="add" type="button" data-newcls>' + ICON('plus') + '新增班別</button></div>' +
+    '<div class="hint" style="margin:10px 4px 0">每週固定誰上哪一堂，這裡改了之後每一週都跟著變。只改某一天：<button type="button" class="inl" data-t="sched">到行事曆點那一天</button></div><div class="weekgrid">';
   WD.forEach(w => {
     const list = D.week.filter(x => x.v[0] === w).sort((a, b) => a.v[2].localeCompare(b.v[2]));
     h += '<div class="group"><div class="dayhead' + (w === todayWd ? ' today' : '') + '"><b>星期' + w + '</b><button class="add" type="button" data-new="week" data-wd="' + w + '">' + ICON('plus') + '新增</button></div>';
@@ -1285,10 +1287,15 @@ function paneWeekly(){
     const grp = [];
     list.forEach(x => { const k = [x.v[2], x.v[3], x.v[4], x.v[5], x.v[6]].join('|'); let g = grp.find(y => y.k === k); if (!g) grp.push(g = { k, rows: [] }); g.rows.push(x); });
     grp.forEach(g => g.rows.sort((a, b) => people().indexOf(a.v[1]) - people().indexOf(b.v[1])));
-    h += grp.length ? grp.map(g => { const x = g.rows[0];
-      return '<button class="row" type="button" data-wgrp="' + g.rows.map(r => r.row).join(',') + '"><span class="dots">' + g.rows.map(r => '<span class="dot" style="background:' + colorOf(r.v[1]) + '"></span>').join('') + '</span><span class="main">' + esc(x.v[4] || '未填課程') +
-      '<small>' + g.rows.map(r => esc(r.v[1])).join('、') + (x.v[6] ? '　到 ' + md(x.v[6]) : '') + '</small></span>' + range(x.v[2], x.v[3]) + '<svg class="i chev"><use href="#i-next"/></svg></button>'; }).join('')
-      : '<div class="row empty">沒有課</div>';
+    const items = grp.map(g => { const x = g.rows[0];
+      return { t: x.v[2], h: '<button class="row" type="button" data-wgrp="' + g.rows.map(r => r.row).join(',') + '"><span class="dots">' + g.rows.map(r => '<span class="dot" style="background:' + colorOf(r.v[1]) + '"></span>').join('') + '</span><span class="main">' + esc(x.v[4] || '未填課程') +
+      '<small>' + g.rows.map(r => esc(r.v[1])).join('、') + (x.v[6] ? '　到 ' + md(x.v[6]) : '') + '</small></span>' + range(x.v[2], x.v[3]) + '<svg class="i chev"><use href="#i-next"/></svg></button>' }; });
+    // 班級時段有、但還沒有人固定上的班：也列出來，點了直接排老師
+    D.classes.filter(c => c.v[0] && c.v[1] === w && c.v[2] && c.v[3] && !list.some(x => x.v[2] < c.v[3] && x.v[3] > c.v[2] && (!x.v[6] || x.v[6] >= D.today))).forEach(c => items.push({ t: c.v[2],
+      h: '<button class="row" type="button" data-wfill="' + esc(c.v[0]) + '|' + esc(c.v[2]) + '|' + esc(c.v[3]) + '" data-wd="' + w + '"><span class="dots"><span class="dot" style="background:var(--bad)"></span></span><span class="main">' + esc(c.v[0]) +
+      '<small style="color:var(--bad)">還沒排老師，點這裡排</small></span>' + range(c.v[2], c.v[3]) + '<svg class="i chev"><use href="#i-next"/></svg></button>' }));
+    items.sort((a, b) => String(a.t).localeCompare(String(b.t)));
+    h += items.length ? items.map(x => x.h).join('') : '<div class="row empty">沒有課</div>';
     h += '</div>';
   });
   return h + '</div>';
@@ -1544,7 +1551,7 @@ function paneStu(){
     h += '<div class="group">' + (act.length ? act.map(row).join('') : '<div class="row empty">' + (D.students.length ? '沒有符合的學生' : '還沒有學生') + '</div>') + '</div>';
     if (off.length) h += '<div class="group" style="margin-top:12px"><button class="row" type="button" data-soff><span class="main" style="color:var(--mute)">已停用 ' + off.length + ' 位</span><svg class="i chev" style="transform:rotate(' + (stuOff ? 90 : 0) + 'deg)"><use href="#i-next"/></svg></button>' + (stuOff ? off.map(row).join('') : '') + '</div>';
   }
-  h += '<div class="sub" style="margin-top:8px"><h3>班級時段</h3><button class="add" type="button" data-new="class">' + ICON('plus') + '新增時段</button></div><div class="group">';
+  h += '<div class="sub" style="margin-top:8px"><h3>班級時段</h3><button class="add" type="button" data-newcls>' + ICON('plus') + '新增班別</button></div><div class="group">';
   h += D.classes.length ? D.classes.map(c => '<button class="row" type="button" data-edit="class" data-row="' + c.row + '"><span class="main">' + esc(c.v[0]) +
     '<small>' + (c.v[1] ? '每週' + esc(c.v[1]) : '還沒設星期') + (c.v[4] ? '　' + esc(c.v[4]) : '') + '</small></span><span class="val">' + (c.v[2] ? esc(c.v[2]) + '–' + esc(c.v[3]) : '時間未填') + '</span><svg class="i chev"><use href="#i-next"/></svg></button>').join('')
     : '<div class="row empty">還沒有班級</div>';
@@ -2409,6 +2416,49 @@ function editStaff(name){
     try { const d = await run('adminStaff', a, name); bg.querySelector('[data-x]').click(); if (a === 'pin') setTimeout(() => tell(d.message), 250); } catch (err) {}
   });
 }
+// ---------- 新增班別：名稱、星期、時間、學費、老師一張表填完（分別存到班級時段、學費單價、每週固定班） ----------
+function newClassSheet(wd0){
+  const names = D.classes.map(c => c.v[0]).filter((v, i, a) => v && a.indexOf(v) === i);
+  let wd = wd0 || ''; const who = [];
+  const chips = (key, arr, cur) => '<div class="chips" data-k="' + key + '">' + arr.map(a => '<button type="button" aria-pressed="' + (a === cur) + '" data-v="' + esc(a) + '">' + esc(a) + '</button>').join('') + '</div>';
+  const body = '<div class="form"><label class="f"><span>班別名稱</span><input id="ncName" type="text" maxlength="20" autocomplete="off" placeholder="例：成人素描班"></label></div>' +
+    (names.length ? '<div class="fl">已經有的班要多開一個時段，點名稱帶入</div>' + chips('ncn', names, '') : '') +
+    '<div class="fl">每週星期幾</div>' + chips('wd', WD, wd) +
+    '<div class="fl">時間</div><div class="form"><label class="f"><span>開始</span>' + timeSel('ncSt', '') + '</label><label class="f"><span>結束</span>' + timeSel('ncEn', '') + '</label></div>' +
+    '<div id="ncPriceBox"><div class="fl">學費</div><div class="form"><label class="f"><span>預繳每堂</span><input id="ncPrice" type="number" inputmode="numeric" min="0" placeholder="例：400"><span style="width:auto;color:var(--mute)">元</span></label></div></div>' +
+    '<div class="hint" id="ncOld" hidden></div>' +
+    '<div class="fl">上課老師（可以選好幾位，也可以之後再排）</div>' + whoChips([]) +
+    '<div class="hint">存了以後，新增學生和換時段就選得到這個班，行事曆每週也會出現這堂。</div>';
+  const bg = openSheet('新增班別', body, async b => {
+    const name = b.querySelector('#ncName').value.trim(), st = b.querySelector('#ncSt').value, en = b.querySelector('#ncEn').value, pv = b.querySelector('#ncPrice').value.trim();
+    if (!name) { say('請填班別名稱', 'err'); throw 0; }
+    if (/[｜|、,，]/.test(name)) { say('名稱裡不能有「｜」「、」和逗號', 'err'); throw 0; }
+    if (!wd) { say('請選星期幾', 'err'); throw 0; }
+    if (!st || !en) { say('請選時間', 'err'); throw 0; }
+    if (en <= st) { say('結束時間要晚於開始時間', 'err'); throw 0; }
+    if (D.classes.some(c => c.v[0] === name && c.v[1] === wd)) { say(name + ' 週' + wd + '已經有了。要改時間，到「學生 › 課程」最下面的班級時段點它', 'err'); throw 0; }
+    const isNew = names.indexOf(name) < 0, price = pv === '' ? null : Number(pv), team = who.slice();
+    if (isNew && price !== null && !(price >= 0 && price <= 100000)) { say('學費請填數字', 'err'); throw 0; }
+    await run('adminSave', 'class', 0, [name, wd, st, en, ''], '');
+    if (isNew && price !== null) { const S0 = D.settings || {}; await run('adminSettings', { makeupDays: Number(S0.makeupDays) || 0, deductAbsent: !!S0.deductAbsent, prices: Object.assign({}, S0.prices, { [name]: price }) }); }
+    if (team.length) await saveWeekGroup([], team, [wd, '', st, en, name, '', ''], false);
+    say('已新增「' + name + '」每週' + wd + ' ' + st + '–' + en + (team.length ? '' : '，還沒排老師'), 'ok');
+  });
+  const sync = () => {
+    const name = bg.querySelector('#ncName').value.trim(), old = names.indexOf(name) >= 0, pr = ((D.settings || {}).prices || {})[name], o = bg.querySelector('#ncOld');
+    bg.querySelector('#ncPriceBox').hidden = old; o.hidden = !old;
+    if (old) o.textContent = '「' + name + '」已經有了，這次是多開一個上課時段。學費照原本的' + (pr != null && pr !== '' ? '每堂 $' + money(pr) : '設定') + '；要改學費，到右上角齒輪的設定。';
+    bg.querySelectorAll('[data-k="ncn"] button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === name));
+  };
+  bg.addEventListener('input', e => { if (e.target.id === 'ncName') sync(); });
+  bg.addEventListener('click', e => {
+    const b = e.target.closest('.chips button'); if (!b) return;
+    const k = b.parentNode.dataset.k, v = b.dataset.v;
+    if (k === 'who') { const i = who.indexOf(v); if (i >= 0) who.splice(i, 1); else who.push(v); b.setAttribute('aria-pressed', i < 0); return; }
+    if (k === 'wd') { wd = v; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
+    if (k === 'ncn') { const inp = bg.querySelector('#ncName'); inp.value = inp.value.trim() === v ? '' : v; sync(); }
+  });
+}
 function newStaff(){
   const body = '<div class="form"><label class="f"><span>姓名</span><input id="nName" type="text" placeholder="打卡畫面顯示的名字"></label><label class="f"><span>時薪</span><input id="nRate" type="number" inputmode="numeric" min="205" value="210"></label></div>' +
     '<div class="hint">系統會產生一組起始密碼，第一次登入時本人要改成自己的。</div>';
@@ -2472,6 +2522,8 @@ $('pane').addEventListener('click', e => {
     try { const r = await call('adminSettings', token, { open: false }); logout(true); say(r.message || '測試模式已關閉', 'ok'); } catch (err) { say(clean(err), 'err'); } }); return; }
   if ((b = t.closest('[data-day]'))) { selDay = b.dataset.day; wk = wkOf(selDay); redraw(); const g = document.querySelector('.cal + .wkday'); if (g && innerWidth < 1280) g.scrollIntoView({ behavior: 'smooth', block: innerWidth < 700 ? 'start' : 'nearest' }); return; }
   if ((b = t.closest('[data-lesson]'))) { lessonEditor(b.dataset.ld || selDay, b.dataset.lesson); return; }
+  if (t.closest('[data-newcls]')) { newClassSheet(); return; }
+  if ((b = t.closest('[data-wfill]'))) { const a = b.dataset.wfill.split('|'); editRec('week', 0, [b.dataset.wd, '', a[1], a[2], a[0]]); return; }
   if ((b = t.closest('[data-new]'))) { const k = b.dataset.new; editRec(k, 0, k === 'week' ? [b.dataset.wd] : k === 'temp' ? [D.today] : k === 'stu' ? ['', '', 8, 0, 0, '是'] : null); return; }
   if ((b = t.closest('[data-edit]'))) { editRec(b.dataset.edit, Number(b.dataset.row)); return; }
   if ((b = t.closest('[data-fix]'))) { const f = D.fixes.find(x => x.row === Number(b.dataset.row));
