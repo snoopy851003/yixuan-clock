@@ -11,6 +11,7 @@
 <style>
 :root{--bg:#fff;--ink:#111;--mute:#6f6f6f;--line:#e8e8e8;--soft:#f4f4f4;--acc:#ffd23f;--bad:#d93025;--badbg:#fdecea;--ok:#137333;--okbg:#e6f4ea;--warn:#a05a00;--warnbg:#fff4d6}
 *{box-sizing:border-box;min-width:0}
+*{touch-action:manipulation}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.5 "Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent}
 main{max-width:460px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));min-height:100vh;display:flex;flex-direction:column;gap:14px}
@@ -303,6 +304,7 @@ html.framed{scrollbar-width:none}html.framed::-webkit-scrollbar,html.framed body
 
 /* ===== 後台 ===== */
 :root{--tday:#dedee6}
+*{touch-action:manipulation}
 html{scrollbar-gutter:stable}
 html.framed{scrollbar-gutter:auto;scrollbar-width:none}html.framed::-webkit-scrollbar,html.framed body::-webkit-scrollbar{display:none}
 main{max-width:760px}
