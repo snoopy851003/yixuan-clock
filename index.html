@@ -48,6 +48,14 @@ h1{font-size:26px;line-height:1.2;margin:4px 0 0;font-weight:900}
 .chip svg.i{width:15px;height:15px}
 .sched{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--soft)}
 .sched b{font-variant-numeric:tabular-nums}
+.shl{min-width:0}
+.shh{font-size:16px;line-height:1.35}
+.shl em{font-style:normal;font-size:12px;font-weight:600;color:var(--mute);background:rgba(120,120,128,.14);border-radius:6px;padding:2px 7px;margin-left:8px;white-space:nowrap}
+.shr{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;padding-top:4px;font-size:14px;color:var(--mute)}
+.shr b{color:var(--ink);font-weight:600}
+.shr.over b{color:var(--mute);font-weight:500}
+.shr span{min-width:0}
+.shr em{margin-left:0}
 .big{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .big button{height:128px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:22px;font-weight:900}
 .big svg.i{width:34px;height:34px;stroke-width:2.2}
@@ -443,15 +451,25 @@ function tick(){
 }
 setInterval(tick, 1000); tick();
 
+// 今天的班：第一行寫到幾點，下面把每一班列出來（後台回傳的 shifts）。過了下課時間標「已結束」，不會整格變成「今天沒有排班」
+function schedHtml(s){
+  const list = (s.shifts && s.shifts.length ? s.shifts : (s.schedule ? [s.schedule] : [])).filter(x => x && x.start);
+  if (!list.length) return '<div style="flex:1" class="mute">今天沒有排班</div>';
+  const d = new Date(), now = d.getHours() * 60 + d.getMinutes();
+  const mm = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? +m[1] * 60 + +m[2] : null; };
+  const over = x => !!x.end && mm(x.end) != null && mm(x.end) <= now;
+  const allOver = list.every(over), tag = '<em>已結束</em>';
+  const last = list.reduce((a, x) => x.end && mm(x.end) != null && (!a || mm(x.end) > mm(a)) ? x.end : a, '');
+  const head = (list.length > 1 ? '今天有 ' + list.length + ' 班' + (last ? '，' : '') : '今天的班') + (last ? '到 <b>' + esc(last) + '</b>' : '') + (allOver ? tag : '');
+  return '<div style="flex:1" class="shl"><div class="shh">' + head + '</div>' +
+    list.map(x => '<div class="shr' + (over(x) ? ' over' : '') + '"><b>' + esc(x.start) + (x.end ? '–' + esc(x.end) : '') + '</b>' + (x.note ? '<span>' + esc(x.note) + '</span>' : '') + (over(x) && !allOver ? tag : '') + '</div>').join('') + '</div>';
+}
 function render(s){
   cur = s;
   const h = new Date().getHours();
   $('hello').textContent = (h < 11 ? '早安，' : h < 18 ? '午安，' : '晚安，') + s.name;
   $('radiusTxt').textContent = '畫室 ' + s.radius + 'm 內';
-  const sc = s.schedule;
-  $('schedCard').innerHTML = ICON('cal') + (sc
-    ? '<div style="flex:1">今天 <b>' + esc(sc.start) + '–' + esc(sc.end) + '</b>' + (sc.note ? '<div class="mute">' + esc(sc.note) + '</div>' : '') + '</div>'
-    : '<div style="flex:1" class="mute">今天沒有排班</div>');
+  $('schedCard').innerHTML = ICON('cal') + schedHtml(s);
   const ins = s.punches.filter(p => p.type === '上班'), outs = s.punches.filter(p => p.type === '下班');
   const lastIn = ins[ins.length - 1], lastOut = outs[outs.length - 1];
   $('inTxt').textContent = lastIn ? lastIn.time + (lastIn.late > 0 ? ' 遲到' + lastIn.late + '分' : '') : '';
