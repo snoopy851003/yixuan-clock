@@ -2914,7 +2914,7 @@ function slotSheet(){
 }
 function nextOf(wd){ for (let i = 0; i < 7; i++) { const d = new Date(D.today + 'T12:00:00'); d.setDate(d.getDate() + i); const ds = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); if (wdOf(ds) === wd) return ds; } return D.today; }
 function paySheet(name, b, key, onDone){
-  let paid = b.paid, payHow = b.method || '';
+  let paid = b.paid, payHow = b.method || '', howTouched = false;   // 付款方式沒動過就不送，免得把試算表裡原本的蓋成空白
   const keepP = () => ({ name, term: key, paid: true, date: b.date || D.today, lessons: b.row && b.lessons !== b.autoLessons ? b.lessons : '',
     amount: b.row && b.amount !== b.autoAmount && b.amount !== b.lessons * b.price ? b.amount : '', end: b.end !== termEndOf(key) ? b.end : '', note: b.note || '' });
   const body = (diffTxt(b) ? '<div class="diffbox">繳費之後換過時段：換班前已收 $' + money(b.got) + '，現在這期應繳 $' + money(b.amount) + '，<b>' + diffTxt(b) + '</b>。' +
@@ -2930,12 +2930,12 @@ function paySheet(name, b, key, onDone){
     '<div class="hint">單價在「設定」改。兒童美術班預繳 $400／堂，進階、考生美術班 $500／堂。</div>';
   const bg = openSheet(name + ' 的繳費', body, async x => {
     await stuAct('pay', { name, term: key, paid, date: x.querySelector('#payDate').value, lessons: x.querySelector('#payN').value.trim(), amount: x.querySelector('#payAmt').value.trim(),
-      end: x.querySelector('#payEnd').value, note: x.querySelector('#payNote').value.trim(), method: D.report === true ? payHow : undefined });
+      end: x.querySelector('#payEnd').value, note: x.querySelector('#payNote').value.trim(), method: D.report === true && howTouched ? payHow : undefined });
     if (onDone) onDone();
   });
   bg.addEventListener('click', e => {
     if (e.target.closest('[data-settle]')) { bg.querySelector('[data-x]').click(); stuAct('pay', Object.assign(keepP(), { settle: true })).then(() => { if (onDone) onDone(); }).catch(() => {}); return; }
-    const hw = e.target.closest('[data-how]'); if (hw) { payHow = payHow === hw.dataset.how ? '' : hw.dataset.how; bg.querySelectorAll('[data-how]').forEach(x => x.setAttribute('aria-pressed', x.dataset.how === payHow)); return; }
+    const hw = e.target.closest('[data-how]'); if (hw) { howTouched = true; payHow = payHow === hw.dataset.how ? '' : hw.dataset.how; bg.querySelectorAll('[data-how]').forEach(x => x.setAttribute('aria-pressed', x.dataset.how === payHow)); return; }
     const s = e.target.closest('#paySw'); if (!s) return; paid = !paid; s.setAttribute('aria-pressed', paid); });
 }
 const termEndOf = k => { const d = new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) + 1, 0); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
