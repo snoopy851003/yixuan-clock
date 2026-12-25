@@ -274,6 +274,7 @@ input,select,textarea{border:0;border-radius:12px;background:var(--card);box-sha
 .big button{gap:8px;line-height:1.2}
 
 /* ===== 後台 ===== */
+:root{--tday:#dedee6}
 main{max-width:760px}
 .wide{max-width:none}
 .tabs{display:flex;gap:2px;background:rgba(118,118,128,.12);padding:2px;border-radius:10px;overflow-x:auto}
@@ -295,7 +296,8 @@ button.row:active{background:#e5e5ea}
 .row.empty{color:var(--mute);font-size:15px;justify-content:center}
 .dayhead{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 4px;font-size:13px;color:var(--mute)}
 .dayhead b{color:var(--ink);font-size:15px;font-weight:600}
-.dayhead.today b::after{content:"今天";margin-left:6px;font-size:11px;font-weight:600;color:#fff;background:var(--blue);padding:1px 6px;border-radius:99px;vertical-align:2px}
+.dayhead.today b{color:var(--blue)}
+.dayhead.today b::after{content:"今天";margin-left:6px;font-size:12px;font-weight:600;color:#fff;background:var(--blue);padding:2px 8px;border-radius:99px;vertical-align:2px}
 .time{font-variant-numeric:tabular-nums;font-weight:600}
 .dot{width:10px;height:10px;border-radius:50%;flex:none}
 .weekgrid{display:grid;grid-template-columns:1fr;gap:12px}
@@ -423,7 +425,9 @@ a.row{color:inherit;text-decoration:none}
 .sc b{font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
 .sc i{font-style:normal;font-size:11px;font-weight:600;white-space:nowrap;letter-spacing:-.02em}
 span.sc b{color:#aeaeb2;font-weight:400}
-.sc.today b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.sc.today{outline:2.5px solid var(--blue);outline-offset:2px}
+.sc.today b{font-weight:700}
+span.sc.today b{color:var(--blue)}
 .sc.up{background:#fff;color:var(--ink);box-shadow:0 0 0 1px #d1d1d6 inset} .sc.up i{color:var(--mute);font-weight:500}
 .sc.ok{background:#dff5e5;color:#1f7a37}
 .sc.lv{background:#ffe1df;color:#d70015}
@@ -447,7 +451,9 @@ span.sc b{color:#aeaeb2;font-weight:400}
 /* 共用樣式裡另有一條 .today（打卡頁用，會換行的橫排），這裡蓋掉，不然今天那格／今天那欄的內容會撐出去 */
 .cell.today{flex-wrap:nowrap;gap:3px}
 .wkday.today{flex-wrap:nowrap}
-.cell.today .dn{background:var(--bad);color:#fff}
+.cell.today .dn{background:var(--blue);color:#fff}
+.cell.today{box-shadow:0 0 0 2px var(--blue) inset;background:#f2f7ff}
+.cell.today.sel{background:#e3eeff}
 .cell.sel{background:#e9f1ff}
 .cell.past .chip2{opacity:.55}
 .chip2{display:flex;align-items:center;gap:4px;font-size:11.5px;line-height:1.3;border-radius:5px;padding:1px 4px;background:color-mix(in srgb,var(--c) 14%,#fff);color:#1d1d1f;overflow:hidden}
@@ -457,7 +463,7 @@ span.sc b{color:#aeaeb2;font-weight:400}
 .more{font-size:11px;color:var(--mute);padding-left:4px}
 .chip2.none{background:var(--badbg,#ffe5e3);color:var(--bad);font-weight:600}
 .cell.warn .dn{box-shadow:0 0 0 2px var(--bad) inset}
-.cell.warn.today .dn{box-shadow:none}
+.cell.warn.today .dn{box-shadow:0 0 0 2px #fff inset,0 0 0 2px var(--bad)}
 .warnbar{background:#fff1f0;border-radius:14px;padding:12px 14px;margin:0 0 12px;color:var(--bad)}
 .warnbar b{display:flex;align-items:center;gap:6px;font-size:15px}
 .warnbar b svg.i{width:18px;height:18px}
@@ -528,7 +534,10 @@ button.nm:active{background:#dcdce1}
 .sesnote .o{color:#b25000;font-weight:600}
 .wkday{display:flex;flex-direction:column;gap:10px;min-width:0}
 .wkday h4{margin:4px 4px 0;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
-.wkday h4 em{font-style:normal;margin-left:6px;font-size:11px;font-weight:600;color:#fff;background:var(--blue);padding:1px 6px;border-radius:99px;vertical-align:2px}
+.wkday h4 em{font-style:normal;margin-left:8px;font-size:13px;font-weight:600;color:#fff;background:var(--blue);padding:3px 10px;border-radius:99px;vertical-align:1px}
+.wkday.today h4>span{color:var(--blue);font-weight:700}
+/* 今天那一天整塊鋪灰底。頁面底色本身是很淺的灰，這裡要深一階才分得出來；外擴的量和內距一樣，裡面的卡片不會跟著縮 */
+.wkgrid>.wkday.today,.calrow>.wkday.today{background:var(--tday);border-radius:20px;padding:8px 8px 10px;margin:-8px -8px -10px}
 .wkgrid{display:flex;flex-direction:column;gap:16px}
 @media(min-width:1000px){.wkgrid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px;align-items:start}}
 /* 月曆＋點到的那天：手機上下排（點了自動捲到那天）；電腦左右排，右邊固定看得到那天每堂課的老師、助教、學生 */
@@ -537,6 +546,7 @@ button.nm:active{background:#dcdce1}
   main:has(.calrow){max-width:1360px}
   .calrow{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
   .calrow>.wkday{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding:0 2px 4px}
+  .calrow>.wkday.today{padding:6px 8px 10px;margin:0}
   .calrow .cal-h,.calrow .cal-g{gap:2px}
   .calrow .cell{padding:5px 3px 6px}
 }
