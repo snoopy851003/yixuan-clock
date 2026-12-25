@@ -480,7 +480,8 @@ a.row{color:inherit;text-decoration:none}
 .check svg.i{width:16px;height:16px;stroke-width:3}
 .check[aria-pressed=true]{background:#34c759;border-color:#34c759;color:#fff}
 .main.plain{text-align:left;min-height:44px;padding:0;font-size:16px}
-.head .add{margin-left:auto}
+.head{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:0;margin:0 0 14px}.head h2{flex:1;min-width:0;margin:0;font-size:24px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.head>.ghost{flex:none;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08);display:grid;place-items:center}.head>.ghost svg.i{width:18px;height:18px}.head>.ghost:active{background:#e5e5ea}
+.head .add{margin-left:auto;flex:none;white-space:nowrap}
 /* 第二層選單：學生（課程／繳費）、老師（出勤／薪水／排班／帳號） */
 .hint .inl{color:var(--blue);font-size:inherit;padding:0;min-height:0;display:inline;text-decoration:underline;text-underline-offset:2px}
 /* 日曆標題列：換月／換週在左，「月｜週」小標籤在右上角 */
@@ -681,8 +682,8 @@ span.sc.today b{color:var(--blue)}
 .form .f.tp span{width:auto;max-width:8em}
 .seshead{display:flex;align-items:center;gap:12px;width:100%;padding:12px 12px 10px 16px;text-align:left}
 .seshead:active{background:#e5e5ea}
-.seshead>b{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3;flex:none;width:2.9em}
-.seshead>b small{display:block;font-size:17px;font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums}
+.seshead>b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3;flex:none;padding:7px 10px;border-radius:10px;text-align:center;color:var(--cc,#636366);background:color-mix(in srgb,var(--cc,#636366) 12%,#fff)}
+.seshead>b small{display:block;font-size:15px;font-weight:600;color:inherit;font-variant-numeric:tabular-nums}
 .seshead>span{flex:1;min-width:0;font-size:16px;font-weight:600;line-height:1.3}
 .seshead>span small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:1px}
 .seshead>span small b{color:var(--bad);font-weight:600}
@@ -733,7 +734,7 @@ button.nm:active{background:#dcdce1}
 .wkgrid{display:flex;flex-direction:column;gap:16px}
 @media(min-width:1000px){.wkgrid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px;align-items:start}}
 /* 電腦的週檢視每欄很窄：卡片頭改成兩行（時間＋人數一行，課名和老師一行），課名不再被擠成直的 */
-@media(min-width:1000px){.wkgrid .seshead{flex-wrap:wrap;gap:2px 8px;padding:12px 14px 10px}.wkgrid .seshead>b{width:auto;flex:1 1 auto;display:flex;align-items:baseline;gap:6px;font-size:14px}.wkgrid .seshead>b small{font-size:13px}.wkgrid .seshead>b small::before{content:'– '}.wkgrid .seshead>i{font-size:13px}.wkgrid .seshead>span{flex:1 1 calc(100% - 76px);order:3}.wkgrid .seshead .chev{display:none}.wkgrid .seshead .hedit{font-size:12px;padding:4px 9px;order:4;align-self:flex-start;margin-top:2px}}
+@media(min-width:1000px){.wkgrid .seshead{flex-wrap:wrap;gap:2px 8px;padding:12px 14px 10px}.wkgrid .seshead>b{width:auto;flex:0 0 auto;margin-right:auto;display:flex;align-items:baseline;gap:5px;font-size:13px;padding:4px 9px}.wkgrid .seshead>b small{font-size:13px}.wkgrid .seshead>b small::before{content:'– '}.wkgrid .seshead>i{font-size:13px}.wkgrid .seshead>span{flex:1 1 calc(100% - 76px);order:3}.wkgrid .seshead .chev{display:none}.wkgrid .seshead .hedit{font-size:12px;padding:4px 9px;order:4;align-self:flex-start;margin-top:2px}}
 .wkday h4>span{white-space:nowrap}.wkday h4 .add{white-space:nowrap;flex:none}
 /* 月曆＋點到的那天：手機上下排（點了自動捲到那天）；電腦左右排，右邊固定看得到那天每堂課的老師、助教、學生 */
 .calrow{display:flex;flex-direction:column;gap:18px}
@@ -1595,6 +1596,8 @@ function setColor(name, col){ const m = Object.assign({}, scolNow()); m[name] = 
 function colorSheet(name){ const cur = colorOf(name);
   const bg = openSheet(name + ' 的顏色', '<div class="colgrid">' + PICKS.map(c => '<button type="button" data-pc="' + c + '" aria-label="顏色" aria-pressed="' + (c === cur) + '" style="background:' + c + '"></button>').join('') + '</div><div class="hint">行事曆、課表、出勤上這個人的色點和色塊都會換成這個顏色。</div>', null);
   bg.addEventListener('click', e => { const b = e.target.closest('[data-pc]'); if (!b) return; bg.querySelector('[data-x]').click(); setColor(name, b.dataset.pc); }); }
+// 班別顏色：只用在課堂卡片的時間色塊，避開補課橘、試上綠、警示紅和按鈕藍
+const clsCC = c => { const k = /兒童/.test(c) ? '#0b7f93' : /進階/.test(c) ? '#5e4bd1' : /考生/.test(c) ? '#a3476f' : ''; return k ? ' style="--cc:' + k + '"' : ''; };
 const colorOf = n => { const pick = scolNow()[n]; if (/^#[0-9a-f]{6}$/i.test(pick || '')) return pick; const base = D.staff0 || [], all = base.concat(D.staff.map(s => s.name).filter(x => base.indexOf(x) < 0)).concat(D.teachers || []); const i = all.indexOf(n); return i < 0 ? '#8e8e93' : COLORS[i % COLORS.length]; };
 const range = (a, b) => a ? '<span class="time">' + esc(a) + '–' + esc(b) + '</span>' : '<span class="time" style="color:var(--bad)">這天不上</span>';
 const wdOf = ds => WD[(new Date(ds + 'T12:00:00').getDay() + 6) % 7];
@@ -1694,7 +1697,7 @@ function sesCard(s){
   const r = rosterAt(s.ds, s.cls), sf = staffAt(s.ds, s.st, s.en), off = offAt(s.ds, s.cls), none = !sf.mem.length;
   const marked = r.list.some(x => !x.makeup && (x.l.status === '出席' || x.l.status === '缺席'));
   const edit = none ? 'data-fill="' + esc(s.cls) + '|' + esc(s.st) + '|' + esc(s.en) + '"' : 'data-lesson="' + sf.hit[0].i + '"';
-  let h = '<div class="ses' + (off ? ' offday' : none && s.ds >= D.today ? ' nostaff' : '') + '" data-ses="' + s.ds + '|' + esc(s.cls) + '"><button type="button" class="seshead" ' + edit + ' data-ld="' + s.ds + '" aria-label="' + esc(s.cls) + ' ' + esc(s.st) + '，改上課老師"><b>' + esc(s.st) + '<small>' + esc(s.en) + '</small></b>' +
+  let h = '<div class="ses' + (off ? ' offday' : none && s.ds >= D.today ? ' nostaff' : '') + '" data-ses="' + s.ds + '|' + esc(s.cls) + '"><button type="button" class="seshead" ' + edit + ' data-ld="' + s.ds + '" aria-label="' + esc(s.cls) + ' ' + esc(s.st) + '，改上課老師"><b' + clsCC(s.cls) + '>' + esc(s.st) + '<small>' + esc(s.en) + '</small></b>' +
     '<span>' + esc(s.cls) + (off ? ' <em class="tag bad">停課</em>' : ' <em class="tag fix">固定課程</em>' + (sf.temp ? ' <em class="tag warn">這天有調整</em>' : '')) + '<small>' + (off ? '這堂停課' + (off.note ? '：' + esc(off.note) : '') + '，學生都列入待補課' : none ? (s.ds >= D.today ? '<b>注意：還沒排老師，點這裡排</b>' : '沒有排班紀錄') : staffLine(sf)) + '</small></span><i>' + (off ? '停課' : r.come + ' 人') + '</i><em class="hedit">' + (none ? '排老師' : '改人員') + '</em></button>';
   h += '<div class="names">' + r.list.map(x => nameChip(x, s.ds, s.cls)).join('') + (r.list.length ? '' : '<span class="nonote">這堂還沒有學生</span>');
   const acts = (!off ? rollBtn(s.ds, s.cls, r) : '') +
@@ -1717,7 +1720,7 @@ function dayBlock(ds, title){
     return '<div class="names">' + r.list.map(q => nameChip(q, ds, c)).join('') + (r.list.length ? '' : '<span class="nonote">這堂還沒有學生</span>') + (acts ? '<span class="acts">' + acts + '</span>' : '') + '</div>'; };
   let h = '<section class="wkday' + (ds === D.today ? ' today' : '') + '"><h4><span>' + (title || md(ds) + '（' + wdOf(ds) + '）') + (ds === D.today && !title ? '<em>今天</em>' : '') + '</span>' +
     '<button class="add" type="button" data-lesson="new" data-ld="' + ds + '">' + ICON('plus') + '排課</button></h4>';
-  const cards = ses.map(s => ({ t: s.st, h: sesCard(s) })).concat(other.map(x => ({ t: x.g.start, h: '<div class="ses"' + (canCus ? ' data-ses="' + ds + '|' + esc(cusOf(x.g)) + '"' : '') + '><button type="button" class="seshead" data-lesson="' + x.i + '" data-ld="' + ds + '"><b>' + esc(x.g.start) + '<small>' + esc(x.g.end) + '</small></b><span>' + esc(x.g.title || '未填課程') +
+  const cards = ses.map(s => ({ t: s.st, h: sesCard(s) })).concat(other.map(x => ({ t: x.g.start, h: '<div class="ses"' + (canCus ? ' data-ses="' + ds + '|' + esc(cusOf(x.g)) + '"' : '') + '><button type="button" class="seshead" data-lesson="' + x.i + '" data-ld="' + ds + '"><b' + clsCC(x.g.note || '') + '>' + esc(x.g.start) + '<small>' + esc(x.g.end) + '</small></b><span>' + esc(x.g.title || '未填課程') +
     (x.g.src === 'temp' ? ' <em class="tag warn">單天課程</em>' : '') + '<small>' + (SV() >= 4 ? staffLine(x.g) : x.g.names.map(esc).join('、') + (x.g.memo ? '　<span class="memo">備註：' + esc(x.g.memo) + '</span>' : '')) + '</small></span>' + (canCus && cusR(x.g).come ? '<i>' + cusR(x.g).come + ' 人</i>' : '') + '<em class="hedit">改人員</em></button>' + cusNames(x.g) + '</div>' })));
   cards.sort((a, b) => a.t.localeCompare(b.t));
   h += cards.map(c => c.h).join('');
@@ -1937,7 +1940,7 @@ function todoItems(){
   if (fx.length) item('bad', fx.length + ' 筆補登等你確認', fx.slice(0, 3).map(f => esc(f.name)).filter((v, i, a) => a.indexOf(v) === i).join('、') + ' 忘記打卡', 'data-t="fix"');
   const pend = D.pending || [];
   if (pend.length) item('warn', pend.length + ' 堂請假還沒排補課', pend.slice(0, 4).map(p => esc(p.name)).filter((v, i, a) => a.indexOf(v) === i).join('、') + (pend.length > 4 ? ' 等' : ''), 'data-gomk');
-  const unpaid = payCur && !payCur.loading ? payCur.list.filter(x => !x.paid) : [];
+  const unpaid = payCur && !payCur.loading ? payCur.list.filter(x => !x.paid && !trialOnly(x.name)) : [];
   if (unpaid.length) item('warn', unpaid.length + ' 位這期還沒繳費', esc(termLabel(payCur.term)), 'data-gopay');
   const owe = payCur && !payCur.loading ? payCur.list.filter(x => diffTxt(x)) : [];
   if (owe.length) item('warn', owe.length + ' 位換班後差額還沒結清', owe.slice(0, 3).map(x => esc(x.name) + ' ' + diffTxt(x)).join('、') + (owe.length > 3 ? ' 等' : ''), 'data-gopay');
@@ -2237,11 +2240,13 @@ function leftInTerm(slot){
     for (let d = new Date(D.today + 'T12:00:00'); ; d.setDate(d.getDate() + 1)) { const ds = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); if (ds > end) break; if (wdOf(ds) === p[1]) n++; } });
   return n;
 }
+// 只來試上、還沒轉正式的學生：沒有學費要繳，不進未繳名單
+const trialOnly = n => { const r = D && D.students ? D.students.find(x => x.v[0] === n) : null; return !!r && r.v[1] === '試上' && !r.v[8]; };
 function stuInfo(s){
   const off = s.v[5] === '否', name = s.v[0];
   const pend = (D.pending || []).filter(p => p.name === name);
   const pay = payCur ? payCur.list.find(x => x.name === name) : null;
-  const unpaid = !off && pay ? !pay.paid : !off && s.v[4] < 0;
+  const unpaid = trialOnly(name) ? false : !off && pay ? !pay.paid : !off && s.v[4] < 0;
   const left = leftInTerm(s.v[8]), short = !off && !unpaid && s.v[4] < left;
   let tag = '', kind = '';
   if (off) tag = '已停用';
@@ -2341,12 +2346,13 @@ function paneStuDetail(){
   const s = stuD, t = s.term, b = s.bill, L = s.lessons;
   let h = '<div class="head"><button class="ghost" type="button" data-stuback aria-label="返回">' + ICON('back') + '</button><h2>' + esc(s.name) + '</h2><button class="add" type="button" data-stuedit>編輯資料</button></div>';
   const rec = D.students.find(x => x.v[0] === s.name);
-  h += '<div class="hint" style="margin:-10px 4px 0">' + esc(s.slotLabel ? '目前上課時段：' + s.slotLabel : '還沒設上課時段') + (s.on ? '' : '・已停用') + (Array.isArray(D.stuHead) || !s.contact ? '' : '・' + esc(s.contact)) + '</div>';
+  h += '<div class="hint" style="margin:-10px 4px 0">' + esc(trialOnly(s.name) ? '試上學生，還沒排固定時段' : s.slotLabel ? '目前上課時段：' + s.slotLabel : '還沒設上課時段') + (s.on ? '' : '・已停用') + (Array.isArray(D.stuHead) || !s.contact ? '' : '・' + esc(s.contact)) + '</div>';
   h += '<div class="month"><button class="ghost" type="button" data-sterm="-1" aria-label="上一期">' + ICON('back') + '</button><b>' + esc(t.label) + '</b><button class="ghost" type="button" data-sterm="1" aria-label="下一期">' + ICON('next') + '</button></div>';
   // 只算這一期，數字才對得上下面的月曆
   const nDone = L.filter(l => l.status === '出席').length, nUp = L.filter(l => l.status === '未上').length, nPend = L.filter(l => !l.makeup && l.status === '請假' && !l.makeupInfo).length;
   h += '<div class="stats"><div><b>' + nDone + '</b><span>這期已上</span></div><div><b>' + nUp + '</b><span>還沒上</span></div><div><b style="color:' + (nPend ? 'var(--bad)' : 'inherit') + '">' + nPend + '</b><span>請假待補</span></div></div>';
-  h += '<div class="group"><button class="row" type="button" data-paysheet="' + esc(s.name) + '"><span class="main">本期 ' + b.lessons + ' 堂・$' + money(b.amount) + '<small>' + md(t.start) + '～' + md(t.end) + (b.paid ? '・' + (b.date ? md(b.date) + ' 繳費' : '已繳') : '') + '</small></span>' +
+  const trOnly = trialOnly(s.name) && !b.paid && !b.lessons;
+  if (!trOnly) h += '<div class="group"><button class="row" type="button" data-paysheet="' + esc(s.name) + '"><span class="main">本期 ' + b.lessons + ' 堂・$' + money(b.amount) + '<small>' + md(t.start) + '～' + md(t.end) + (b.paid ? '・' + (b.date ? md(b.date) + ' 繳費' : '已繳') : '') + '</small></span>' +
     '<span class="tag ' + (diffTxt(b) ? 'warn' : b.paid ? 'ok' : 'bad') + '">' + (diffTxt(b) || (b.paid ? '已繳費' : '未繳費')) + '</span><svg class="i chev"><use href="#i-next"/></svg></button></div>';
   const nMk = L.filter(l => l.makeup && !l.mv && !l.tr).length, nIn = L.filter(l => l.makeup && l.mv).length, nOut = L.filter(l => !l.makeup && l.mv).length;
   h += '<div class="sub"><h3>本期課表（' + (L.length - nMk - nIn) + ' 堂' + (nOut ? '，其中 ' + nOut + ' 堂調課' : '') + (nMk ? '＋補課 ' + nMk + ' 堂' : '') + '）</h3></div>';
@@ -2358,7 +2364,7 @@ function paneStuDetail(){
       (l.makeup ? (l.tr ? ' <span class="tag tr">試上</span>' : l.mv ? ' <span class="tag mv">調課</span>' : ' <span class="tag mk">補課</span>') : '') + '<small>' + esc(l.time || '') + (l.date === D.today ? '・今天' : '') + (l.by ? '・' + esc(l.by) + (atFmt(l.at) ? ' ' + atFmt(l.at) : '') + (l.off ? ' 記停課' : ' 點名') : '') + '</small></span>' + STATE_TAG(l) + '<svg class="i chev"><use href="#i-next"/></svg></button>').join('')
       : '<div class="row empty">這一期還沒有上課紀錄</div>') + '</div>';
     h += '<div class="hint">點月曆上的日子或下面任何一筆，可以請假、排補課、改到別天上，或更正點名。</div>';
-  } else h += '<div class="group"><div class="row empty">這一期沒有排到課</div></div>';
+  } else h += '<div class="group"><div class="row empty">' + (trOnly ? '這一期沒有排試上' : '這一期沒有排到課') + '</div></div>';
   h += '<div class="group"><button class="row" type="button" data-slot><span class="main">換時段・升班<small>從某一天起改上別的時段，之前的紀錄不動</small></span><svg class="i chev"><use href="#i-next"/></svg></button></div>';
   if (Array.isArray(D.stuHead)) h += parentBlock(rec);
   if (s.changes.length) h += '<div class="sub"><h3>時段異動紀錄</h3></div><div class="group">' + nearSort(s.changes).map(c => '<div class="row"><span class="main">' + md(c.date) + ' 起<small>' + esc(c.from || '（未設定）') + ' → ' + esc(c.to || '（不固定）') + '</small></span></div>').join('') + '</div>';
@@ -2991,7 +2997,7 @@ function drawKeepScroll(){ const y = window.scrollY; draw(); window.scrollTo(0, 
 function panePay(){
   if (!payD) { const k = payTerm || termKey(D.today), c = cache.val('pays:' + k); if (c) { payD = c; payTerm = c.term; } syncPays(k); }
   if (!payD) return '<div class="group"><div class="row empty"><span class="spin" style="margin:0 8px 0 0"></span>載入中</div></div>';
-  const L = payD.list, paidL = L.filter(x => x.paid), due = L.reduce((a, x) => a + x.amount, 0), got = paidL.reduce((a, x) => a + x.amount, 0);
+  const L = payD.list.filter(x => x.paid || !trialOnly(x.name)), paidL = L.filter(x => x.paid), due = L.reduce((a, x) => a + x.amount, 0), got = paidL.reduce((a, x) => a + x.amount, 0);
   let h = '<div class="month"><button class="ghost" type="button" data-pterm="' + payD.prev + '" aria-label="上一期">' + ICON('back') + '</button><b>' + esc(payD.label) + '</b><button class="ghost" type="button" data-pterm="' + payD.next + '" aria-label="下一期">' + ICON('next') + '</button></div>';
   h += '<div class="stats cash"><div><b>$' + money(due) + '</b><span>應收</span></div><div><b style="color:var(--ok)">$' + money(got) + '</b><span>已收 ' + paidL.length + ' 人</span></div><div><b style="color:' + (due - got ? 'var(--bad)' : 'inherit') + '">$' + money(due - got) + '</b><span>未收 ' + (L.length - paidL.length) + ' 人</span></div></div>';
   h += '<div class="seg"><button type="button" data-pf="all" aria-pressed="' + (payFilter === 'all') + '">全部 ' + L.length + '</button><button type="button" data-pf="no" aria-pressed="' + (payFilter === 'no') + '">未繳 ' + (L.length - paidL.length) + '</button><button type="button" data-pf="yes" aria-pressed="' + (payFilter === 'yes') + '">已繳 ' + paidL.length + '</button></div>';
@@ -3109,7 +3115,7 @@ function tplSheet(kind, reopen){
 }
 function feeMsg(){
   if (!payD) return;
-  const L = payD.list.filter(x => !x.paid && (!payQs || x.name.indexOf(payQs) >= 0));
+  const L = payD.list.filter(x => !x.paid && !trialOnly(x.name) && (!payQs || x.name.indexOf(payQs) >= 0));
   msgSheet('fee', L.map(x => { const s = D.students.find(q => q.v[0] === x.name), par = s && s.ex && s.ex['家長姓名'];
     return { title: x.name, sub: '$' + money(x.amount), vars: { '家長': par || '', '學生': x.name, '期別': payD.label, '金額': money(x.amount) } }; }), '', feeMsg);
 }
