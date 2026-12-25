@@ -468,9 +468,10 @@ function schedHtml(s){
   const over = x => !!x.end && mm(x.end) != null && mm(x.end) <= now;
   const allOver = list.every(over), tag = '<em>已結束</em>';
   const last = list.reduce((a, x) => x.end && mm(x.end) != null && (!a || mm(x.end) > mm(a)) ? x.end : a, '');
-  const head = (list.length > 1 ? '今天有 ' + list.length + ' 班' + (last ? '，' : '') : '今天的班') + (last ? '到 <b>' + esc(last) + '</b>' : '') + (allOver ? tag : '');
+  // 第一行寫今天上什麼課（Max 2026-12-25：不要寫今天的班到幾點）；時間放下面那行
+  const one = list.length === 1, head = (one ? (list[0].note ? '今天的課：<b>' + esc(list[0].note) + '</b>' : '今天有班') : '今天有 <b>' + list.length + '</b> 堂課') + (allOver ? tag : '');
   return '<div style="flex:1" class="shl"><div class="shh">' + head + '</div>' +
-    list.map(x => '<div class="shr' + (over(x) ? ' over' : '') + '"><b>' + esc(x.start) + (x.end ? '–' + esc(x.end) : '') + '</b>' + (x.note ? '<span>' + esc(x.note) + '</span>' : '') + (x.role === '老師' ? '<i class="tch">老師</i>' : '') + (over(x) && !allOver ? tag : '') + '</div>').join('') + '</div>';
+    list.map(x => '<div class="shr' + (over(x) ? ' over' : '') + '"><b>' + esc(x.start) + (x.end ? '–' + esc(x.end) : '') + '</b>' + (x.note && !one ? '<span>' + esc(x.note) + '</span>' : '') + (x.role === '老師' ? '<i class="tch">老師</i>' : '') + (over(x) && !allOver ? tag : '') + '</div>').join('') + '</div>';
 }
 function render(s){
   cur = s;
