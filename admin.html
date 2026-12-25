@@ -387,10 +387,21 @@ a.row{color:inherit;text-decoration:none}
 .main.plain{text-align:left;min-height:44px;padding:0;font-size:16px}
 .head .add{margin-left:auto}
 /* 第二層選單：學生（課程／繳費）、老師（出勤／薪水／排班／帳號） */
-.subtabs{display:flex;gap:24px;padding:0 6px;margin:-6px 0 -2px;border-bottom:.5px solid rgba(60,60,67,.18)}
-.subtabs button{min-height:42px;padding:0;font-size:16px;color:var(--mute);position:relative;white-space:nowrap}
-.subtabs button[aria-selected=true]{color:var(--ink);font-weight:600}
-.subtabs button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-.5px;height:2.5px;border-radius:2px;background:var(--ink)}
+/* 日曆標題列：換月／換週在左，「月｜週」小標籤在右上角 */
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 10px}
+.calhead.wk{padding:0 2px 12px}
+.calhead .month{justify-content:flex-start;gap:8px;min-width:0;margin:0}
+.calhead .month b{min-width:0;font-size:17px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;line-height:1.2;padding:0 2px}
+.calhead .month b small{font-size:11px;font-weight:600;color:var(--blue)}
+.seg.mini{flex:none}
+.seg.mini button{flex:none;position:relative;min-width:50px;min-height:34px;padding:0 14px;font-size:15px}
+.seg.mini button::after{content:"";position:absolute;inset:-6px 0}
+/* 第二層分頁：一顆顆膠囊，沒選的白底、選到的整顆深色，一眼看得出現在在哪一頁 */
+.subtabs{display:flex;gap:8px;padding:2px;margin:-4px 0 0;overflow-x:auto;scrollbar-width:none}
+.subtabs::-webkit-scrollbar{display:none}
+.subtabs button{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 18px;border-radius:999px;font-size:16px;font-weight:500;color:var(--ink);background:var(--card);box-shadow:0 0 0 1px rgba(60,60,67,.1),var(--sh);white-space:nowrap;transition:background .15s,color .15s}
+.subtabs button[aria-selected=true]{background:var(--ink);color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.16)}
+.subtabs button .badge{margin-left:6px}
 .top .ghost.hb{width:38px;padding:0;justify-content:center}
 /* 學生個人月曆 */
 .scal2{display:grid;gap:14px}
@@ -1216,9 +1227,11 @@ function paneSched(){
   const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
   if (!selDay || (calMode === 'month' && selDay.slice(0, 7) !== ym)) selDay = D.today.slice(0, 7) === ym ? D.today : ym + '-01';
   if (!wk) wk = wkOf(D.today);
-  const nav = (attr, label) => '<div class="month"><button class="ghost" type="button" ' + attr + '="-1" aria-label="往前">' + ICON('back') + '</button><b>' + label + '</b><button class="ghost" type="button" ' + attr + '="1" aria-label="往後">' + ICON('next') + '</button></div>';
-  let h = '<div class="seg"><button type="button" data-cm="month" aria-pressed="' + (calMode === 'month') + '">月</button><button type="button" data-cm="week" aria-pressed="' + (calMode === 'week') + '">週</button></div>';
-  h += calMode === 'month' ? nav('data-mon', y + ' 年 ' + m + ' 月') : nav('data-cwk', md(wk) + '－' + md(dAdd(wk, 6)) + (wk === wkOf(D.today) ? '（這週）' : ''));
+  // 日曆自己的標題列：左邊換月／換週，右上角切「月｜週」
+  const seg = '<div class="seg mini" role="group" aria-label="切換月曆或週課表"><button type="button" data-cm="month" aria-pressed="' + (calMode === 'month') + '">月</button><button type="button" data-cm="week" aria-pressed="' + (calMode === 'week') + '">週</button></div>';
+  const nav = (attr, label) => '<div class="calhead"><div class="month"><button class="ghost" type="button" ' + attr + '="-1" aria-label="往前">' + ICON('back') + '</button><b>' + label + '</b><button class="ghost" type="button" ' + attr + '="1" aria-label="往後">' + ICON('next') + '</button></div>' + seg + '</div>';
+  const calHead = calMode === 'month' ? nav('data-mon', y + ' 年 ' + m + ' 月') : nav('data-cwk', md(wk) + '－' + md(dAdd(wk, 6)) + (wk === wkOf(D.today) ? '<small>這週</small>' : ''));
+  let h = '';
   const gaps = monthGaps();
   if (gaps.length) h += '<div class="warnbar"><b>' + ICON('alert') + '注意：有 ' + gaps.length + ' 堂課還沒排老師</b><div>' + gaps.slice(0, 8).map(g => '<button type="button" data-day="' + g.ds + '">' + md(g.ds) + '（' + wdOf(g.ds) + '）' + esc(g.c.v[2]) + ' ' + esc(g.c.v[0]) + '</button>').join('') + (gaps.length > 8 ? '<span>還有 ' + (gaps.length - 8) + ' 堂</span>' : '') + '</div></div>';
   const late = D.ym === D.today.slice(0, 7) || D.ym === ym ? (D.month || []).filter(x => x.lateN > 0) : [];
@@ -1227,7 +1240,7 @@ function paneSched(){
   const miss = Math.max.apply(null, tks.map(termMiss));
   if (miss) { h += '<div class="loadline"><span class="spin"></span>學生名單更新中，還有 ' + miss + ' 位的請假、補課沒讀到</div>'; needTerms(tks); }
   if (calMode === 'month') {
-    h += '<div class="calrow"><div class="cal"><div class="cal-h">' + WD.map(w => '<span>' + w + '</span>').join('') + '</div><div class="cal-g">';
+    h += '<div class="calrow"><div class="cal">' + calHead + '<div class="cal-h">' + WD.map(w => '<span>' + w + '</span>').join('') + '</div><div class="cal-g">';
     const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
     for (let i = 0; i < lead; i++) h += '<span class="cell blank"></span>';
     for (let d = 1; d <= days; d++) {
@@ -1251,6 +1264,7 @@ function paneSched(){
   } else {
     const days = [];
     for (let i = 0; i < 7; i++) { const ds = dAdd(wk, i); if (sesOf(ds).length || dayLessons(ds).length) days.push(ds); }
+    h += '<div class="calhead wk">' + calHead.slice('<div class="calhead">'.length);
     if (days.length) h += '<div class="hint draghint">' + ICON('move') + '學生名字可以拖到別堂課：手機按住再拖，電腦直接拖。</div>';
     h += days.length ? '<div class="wkgrid" style="--n:' + days.length + '">' + days.map(ds => dayBlock(ds)).join('') + '</div>' : '<div class="group"><div class="row empty">這週沒有課</div></div>';
   }
