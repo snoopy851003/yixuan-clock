@@ -938,7 +938,7 @@ const STU_ = {
     // got：換班前已經收的金額（只有已繳又換過班才有）。diff > 0 要補收，< 0 要退
     const got = p && p.paid && p.got !== '' && p.got != null && !isNaN(Number(p.got)) ? Number(p.got) : null;
     return { term: key, start: tr.start, end: tr.end, autoLessons: ses.length, lessons: lessons, price: price, autoAmount: auto, amount: amount,
-      paid: !!(p && p.paid), date: p ? p.date : '', note: p ? p.note : '', row: p ? p.row : 0, byCls: by, got: got, diff: got == null ? 0 : amount - got };
+      paid: !!(p && p.paid), date: p ? p.date : '', note: p ? p.note : '', method: p && p.method ? p.method : '', row: p ? p.row : 0, byCls: by, got: got, diff: got == null ? 0 : amount - got };
   },
   paidLessons(ctx, name) {
     const ps = (ctx.pays || []).filter(p => p.name === name && p.paid);
@@ -2914,14 +2914,15 @@ function slotSheet(){
 }
 function nextOf(wd){ for (let i = 0; i < 7; i++) { const d = new Date(D.today + 'T12:00:00'); d.setDate(d.getDate() + i); const ds = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); if (wdOf(ds) === wd) return ds; } return D.today; }
 function paySheet(name, b, key, onDone){
-  let paid = b.paid;
+  let paid = b.paid, payHow = b.method || '';
   const keepP = () => ({ name, term: key, paid: true, date: b.date || D.today, lessons: b.row && b.lessons !== b.autoLessons ? b.lessons : '',
     amount: b.row && b.amount !== b.autoAmount && b.amount !== b.lessons * b.price ? b.amount : '', end: b.end !== termEndOf(key) ? b.end : '', note: b.note || '' });
   const body = (diffTxt(b) ? '<div class="diffbox">繳費之後換過時段：換班前已收 $' + money(b.got) + '，現在這期應繳 $' + money(b.amount) + '，<b>' + diffTxt(b) + '</b>。' +
     '<button type="button" data-settle>' + (b.diff > 0 ? '已經補收了' : '已經退了') + '，結清</button></div>' : '') +
     '<div class="hint" style="margin:4px 4px 10px;font-size:15px;color:var(--ink)">' + esc(termLabel(key)) + '・' + md(b.start) + '～' + md(b.end) + '<br>自動計算：' + b.autoLessons + ' 堂 × $' + money(b.price) + ' ＝ $' + money(b.autoAmount) + '</div>' +
     '<div class="form"><div class="f"><span>已繳費</span><span style="flex:1"></span><button type="button" class="switch" id="paySw" aria-pressed="' + paid + '"><i></i></button></div>' +
-    '<label class="f"><span>繳費日</span><input type="date" id="payDate" value="' + esc(b.date || D.today) + '"></label></div>' +
+    '<label class="f"><span>繳費日</span><input type="date" id="payDate" value="' + esc(b.date || D.today) + '"></label>' +
+    (D.report === true ? '<div class="f"><span>付款方式</span><span style="flex:1"></span><div class="seg mini" id="payHow" role="group" aria-label="付款方式">' + ['現金', '轉帳', '其他'].map(m => '<button type="button" data-how="' + m + '" aria-pressed="' + (payHow === m) + '">' + m + '</button>').join('') + '</div></div>' : '') + '</div>' +
     '<div class="fl">要調整時才填（空白＝自動）</div><div class="form"><label class="f"><span>堂數</span><input type="number" inputmode="numeric" id="payN" placeholder="' + b.autoLessons + '" value="' + (b.row && b.lessons !== b.autoLessons ? b.lessons : '') + '"></label>' +
     '<label class="f"><span>應繳金額</span><input type="number" inputmode="numeric" id="payAmt" placeholder="' + b.autoAmount + '" value="' + (b.row && b.amount !== b.autoAmount && b.amount !== b.lessons * b.price ? b.amount : '') + '"></label>' +
     '<label class="f"><span>這期結束日</span><input type="date" id="payEnd" value="' + (b.end !== termEndOf(key) ? b.end : '') + '"></label>' +
@@ -2929,11 +2930,12 @@ function paySheet(name, b, key, onDone){
     '<div class="hint">單價在「設定」改。兒童美術班預繳 $400／堂，進階、考生美術班 $500／堂。</div>';
   const bg = openSheet(name + ' 的繳費', body, async x => {
     await stuAct('pay', { name, term: key, paid, date: x.querySelector('#payDate').value, lessons: x.querySelector('#payN').value.trim(), amount: x.querySelector('#payAmt').value.trim(),
-      end: x.querySelector('#payEnd').value, note: x.querySelector('#payNote').value.trim() });
+      end: x.querySelector('#payEnd').value, note: x.querySelector('#payNote').value.trim(), method: D.report === true ? payHow : undefined });
     if (onDone) onDone();
   });
   bg.addEventListener('click', e => {
     if (e.target.closest('[data-settle]')) { bg.querySelector('[data-x]').click(); stuAct('pay', Object.assign(keepP(), { settle: true })).then(() => { if (onDone) onDone(); }).catch(() => {}); return; }
+    const hw = e.target.closest('[data-how]'); if (hw) { payHow = payHow === hw.dataset.how ? '' : hw.dataset.how; bg.querySelectorAll('[data-how]').forEach(x => x.setAttribute('aria-pressed', x.dataset.how === payHow)); return; }
     const s = e.target.closest('#paySw'); if (!s) return; paid = !paid; s.setAttribute('aria-pressed', paid); });
 }
 const termEndOf = k => { const d = new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) + 1, 0); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
