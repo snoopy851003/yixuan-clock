@@ -306,6 +306,41 @@ button.row:active{background:#e5e5ea}
 .time{font-variant-numeric:tabular-nums;font-weight:600}
 .dot{width:10px;height:10px;border-radius:50%;flex:none}
 .weekgrid{display:grid;grid-template-columns:1fr;gap:12px}
+.ttbar{display:flex;align-items:center;gap:12px;margin:10px 4px 12px;flex-wrap:wrap}
+.ttbar .hint{margin:0;flex:1;min-width:200px}
+.tt{background:var(--card);border-radius:16px;box-shadow:var(--sh);overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ttin{min-width:var(--minw);padding:0 6px 8px 0}
+.tthead{display:grid;grid-template-columns:var(--cols);position:sticky;top:0;z-index:2;background:var(--card);border-bottom:.5px solid rgba(60,60,67,.2)}
+.tthead>div{display:flex;align-items:center;justify-content:center;gap:2px;padding:8px 0 6px;font-size:15px;color:var(--mute)}
+.tthead>div.today b{color:var(--blue)}
+.tthead button{width:30px;height:30px;display:grid;place-items:center;color:var(--blue);border-radius:50%}
+.tthead button .i{width:16px;height:16px}
+.ttbody{display:grid;grid-template-columns:var(--cols);position:relative;margin-top:10px}
+.tthours{position:sticky;left:0;z-index:1;background:var(--card)}
+.tthead>span{position:sticky;left:0;z-index:1;background:var(--card)}
+.tthours i{position:absolute;right:8px;transform:translateY(-50%);font-style:normal;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ttcol{position:relative;border-left:.5px solid rgba(60,60,67,.12)}
+.ttcol.today{background:var(--tday,#dedee6);background:color-mix(in srgb,var(--tday,#dedee6) 45%,transparent)}
+.ttcol u{position:absolute;left:0;right:0;height:.5px;background:rgba(60,60,67,.12)}
+.ttb{position:absolute;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 6px 6px 9px;border-radius:10px;background:#f2f2f7;text-align:left;overflow:hidden;font-size:12px;line-height:1.3;color:var(--mute);box-shadow:inset 3px 0 0 var(--c,#8e8e93)}
+.ttb:active{filter:brightness(.95)}
+.ttb b{font-size:13.5px;color:var(--ink);font-weight:600;line-height:1.25}
+.ttb span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.ttb span:first-of-type{color:var(--mute);font-variant-numeric:tabular-nums;font-size:11px;letter-spacing:-.02em}
+.ttb em{font-style:normal;color:var(--mute);margin-right:4px}
+.ttb .n{color:var(--mute)}
+.ttb .warn{color:var(--bad);font-weight:600}
+.ttb.none{background:#fff;box-shadow:none;border:1.5px dashed var(--bad)}
+.ttnote{margin:10px 4px 0}
+.tthead>div.off{flex-direction:column;gap:0;font-size:13px}
+.tthead>div.off button{width:26px;height:26px}
+.ttcol.off{background:rgba(120,120,128,.06)}
+.tthours i{right:5px}
+.ttb{padding:5px 4px 5px 8px}
+.ttb b{font-size:13px}
+.ttb em{font-size:0;margin-right:3px}
+.ttb em::before{content:attr(data-s);font-size:12px}
+@media(min-width:700px){.ttin{min-width:0;padding:0 8px 8px 0}.tthead,.ttbody{grid-template-columns:46px repeat(7,minmax(0,1fr))}.tthead>div.off{flex-direction:row;gap:2px;font-size:15px}.tthead>div.off button{width:30px;height:30px}.ttcol.off{background:none}.tthours i{right:8px}.ttb{padding:6px 6px 6px 9px}.ttb b{font-size:13.5px}.ttb em{font-size:12px;margin-right:4px}.ttb em::before{content:none}}
 @media(min-width:900px){main{max-width:1100px}.weekgrid{grid-template-columns:repeat(2,1fr)}}
 .cols>div{display:flex;flex-direction:column;gap:12px}
 .fixcard{background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
@@ -1329,6 +1364,8 @@ function nameChip(x, ds, cls){
   return '<button type="button" class="nm' + k + (x.guess ? ' gs' : '') + '" data-nm="' + esc(x.name) + '" data-at="' + ds + '|' + esc(cls) + '"' + (dragKind(x) ? ' data-dg' : '') + '>' + '<span>' + esc(x.name) + '</span>' + (tag ? '<small>' + tag + '</small>' : '') + '</button>';
 }
 // 這堂課是誰教：跟上課時間有重疊的班
+// 月曆格子裡一堂課寫誰：老師＋助教的名字（Max 2026-12-25）
+const whoTxt = (teach, asst) => [teach, asst].map(l => l.map(x => esc(x.name)).join('、')).filter(Boolean).join('＋');
 function staffAt(ds, st, en){
   const hit = dayLessons(ds).map((g, i) => ({ g, i })).filter(x => !x.g.leave && x.g.start < en && x.g.end > st);
   const mem = [].concat(...hit.map(x => x.g.members));
@@ -1409,9 +1446,9 @@ function paneSched(){
         if (offAt(ds, s.cls)) { offN++; items.push({ t: s.st, h: '<span class="chip2 none"><em>' + esc(s.st) + ' 停課</em></span>' }); return; }
         r.mk.forEach(x => mk.push(x.name)); r.lv.forEach(x => lv.push(x.name)); r.mvIn.forEach(x => mi.push(x.name)); r.mvOut.forEach(x => mo.push(x.name));
         if (!sf.mem.length && fut) { warn++; items.push({ t: s.st, h: '<span class="chip2 none"><em>' + esc(s.st) + ' 沒排老師</em></span>' }); }
-        else items.push({ t: s.st, h: '<span class="chip2" style="--c:' + (show.length ? colorOf(show[0].name) : '#8e8e93') + '"><i></i><em>' + esc(s.st) + ' ' + show.map(x => esc(x.name)).join('、') + '</em><u>' + r.come + '人</u></span>' });
+        else items.push({ t: s.st, h: '<span class="chip2" style="--c:' + (show.length ? colorOf(show[0].name) : '#8e8e93') + '"><i></i><em>' + esc(s.st) + ' ' + whoTxt(sf.teach, sf.asst) + '</em><u>' + r.come + '人</u></span>' });
       });
-      dayLessons(ds).forEach(g => { if (!g.leave && !ses.some(s => g.start < s.en && g.end > s.st)) items.push({ t: g.start, h: '<span class="chip2" style="--c:' + colorOf(g.show[0].name) + '"><i></i><em>' + esc(g.start) + ' ' + g.show.map(x => esc(x.name)).join('、') + '</em></span>' }); });
+      dayLessons(ds).forEach(g => { if (!g.leave && !ses.some(s => g.start < s.en && g.end > s.st)) items.push({ t: g.start, h: '<span class="chip2" style="--c:' + colorOf(g.show[0].name) + '"><i></i><em>' + esc(g.start) + ' ' + whoTxt(g.teach, g.asst) + '</em></span>' }); });
       items.sort((a, b) => a.t.localeCompare(b.t));
       const ex = mk.map(n => '<span class="sline o">補課 ' + esc(n) + '</span>').concat(mi.map(n => '<span class="sline p">調課 ' + esc(n) + '</span>')).concat(lv.map(n => '<span class="sline g">請假 ' + esc(n) + '</span>')).concat(mo.map(n => '<span class="sline g">調走 ' + esc(n) + '</span>'));
       h += '<button type="button" class="cell' + (ds === D.today ? ' today' : '') + (ds === selDay ? ' sel' : '') + (ds < D.today ? ' past' : '') + (warn ? ' warn' : '') + '" data-day="' + ds + '"' + (warn ? ' aria-label="' + md(ds) + ' 有 ' + warn + ' 堂沒排老師"' : '') + '><span class="dn">' + d + '</span>' +
@@ -1439,10 +1476,50 @@ function weekWho(rows){
   const ms = rows.map(r => ({ name: r.v[1], role: r.v[7] })), part = (lb, l) => l.length ? lb + ' ' + l.map(m => esc(m.name)).join('、') : '';
   return [part('老師', ms.filter(m => roleOf(m) === '老師')), part('助教', ms.filter(m => roleOf(m) !== '老師'))].filter(Boolean).join('　');
 }
+// 大課表：橫的是星期一到星期日，直的是時間；每一格是一堂固定的課，寫老師、助教、固定上這堂的學生人數
+let wkMode = store.get('yx_wkm') === 'list' ? 'list' : 'grid';
+function weeklyGrid(){
+  const todayWd = wdOf(D.today), PPM = 1.2, days = {};
+  WD.forEach(w => {
+    const list = D.week.filter(x => x.v[0] === w && x.v[2] && x.v[3] && (!x.v[6] || x.v[6] >= D.today)), grp = [];
+    list.forEach(x => { const k = [x.v[2], x.v[3], x.v[4], x.v[5], x.v[6]].join('|'); let g = grp.find(y => y.k === k); if (!g) grp.push(g = { k, rows: [], st: x.v[2], en: x.v[3], title: x.v[4] || '未填課程', from: x.v[5], to: x.v[6] }); g.rows.push(x); });
+    D.classes.filter(c => c.v[0] && c.v[1] === w && c.v[2] && c.v[3] && !list.some(x => x.v[2] < c.v[3] && x.v[3] > c.v[2])).forEach(c => grp.push({ k: 'c' + c.v[0] + c.v[2], rows: [], st: c.v[2], en: c.v[3], title: c.v[0], fill: c }));
+    grp.sort((a, b) => a.st.localeCompare(b.st) || a.en.localeCompare(b.en));
+    // 同一天時間重疊的課並排
+    grp.forEach((g, i) => { const used = grp.slice(0, i).filter(o => o.st < g.en && o.en > g.st).map(o => o.lane); let l = 0; while (used.indexOf(l) >= 0) l++; g.lane = l; });
+    grp.forEach(g => { g.lanes = 1 + Math.max.apply(null, grp.filter(o => o.st < g.en && o.en > g.st).map(o => o.lane)); });
+    days[w] = grp;
+  });
+  const all = [].concat.apply([], WD.map(w => days[w]));
+  if (!all.length) return '<div class="group"><div class="row empty">還沒有固定的課，按右上角「新增班別」開第一個班</div></div>';
+  const t0 = Math.floor(Math.min.apply(null, all.map(g => minsOf(g.st))) / 60) * 60, t1 = Math.ceil(Math.max.apply(null, all.map(g => minsOf(g.en))) / 60) * 60, H = Math.round((t1 - t0) * PPM);
+  const stuN = (cls, w) => actives().filter(s => String(s.v[8] || '').split(/[、,，]+/).indexOf(cls + '｜' + w) >= 0).length;
+  let hours = ''; for (let m = t0; m <= t1; m += 60) hours += '<i style="top:' + Math.round((m - t0) * PPM) + 'px">' + pad2(m / 60) + ':00</i>';
+  let lines = ''; for (let m = t0; m <= t1; m += 60) lines += '<u style="top:' + Math.round((m - t0) * PPM) + 'px"></u>';
+  // 手機：沒有課的那幾天縮成窄窄一條，有課的天平分寬度，不用左右滑
+  const nOn = WD.filter(w => days[w].length).length, cols = '38px ' + WD.map(w => days[w].length ? 'minmax(0,1fr)' : '30px').join(' ');
+  let h = '<div class="tt" id="tt"><div class="ttin" style="--cols:' + cols + ';--minw:' + (38 + nOn * 86 + (7 - nOn) * 30) + 'px"><div class="tthead"><span></span>' + WD.map(w => '<div class="' + (w === todayWd ? 'today' : '') + (days[w].length ? '' : ' off') + '"><b>' + w + '</b><button type="button" data-new="week" data-wd="' + w + '" aria-label="星期' + w + '新增一堂">' + ICON('plus') + '</button></div>').join('') + '</div>' +
+    '<div class="ttbody" style="height:' + (H + 14) + 'px"><div class="tthours">' + hours + '</div>';
+  WD.forEach(w => {
+    h += '<div class="ttcol' + (w === todayWd ? ' today' : '') + (days[w].length ? '' : ' off') + '">' + lines + days[w].map(g => {
+      const top = Math.round((minsOf(g.st) - t0) * PPM), ht = Math.max(40, Math.round((minsOf(g.en) - minsOf(g.st)) * PPM) - 3), pos = 'top:' + top + 'px;height:' + ht + 'px;left:calc(' + (g.lane * 100 / g.lanes) + '% + 2px);width:calc(' + (100 / g.lanes) + '% - 4px)';
+      if (g.fill) return '<button type="button" class="ttb none" style="' + pos + '" data-wfill="' + esc(g.title) + '|' + esc(g.st) + '|' + esc(g.en) + '" data-wd="' + w + '"><b>' + esc(g.title) + '</b><span>' + esc(g.st) + '–' + esc(g.en) + '</span><span class="warn">還沒排老師</span><span class="n">' + stuN(g.title, w) + ' 人</span></button>';
+      const rows = g.rows.slice().sort((a, b) => people().indexOf(a.v[1]) - people().indexOf(b.v[1])), role = r => roleOf({ name: r.v[1], role: r.v[7] });
+      const T = rows.filter(r => role(r) === '老師').map(r => r.v[1]), A = rows.filter(r => role(r) !== '老師').map(r => r.v[1]), cls = clsOf(g.title), isCls = D.classes.some(c => c.v[0] === cls), memo = memoOf({ note: g.title });
+      return '<button type="button" class="ttb" style="' + pos + ';--c:' + colorOf((A[0] || T[0])) + '" data-wgrp="' + rows.map(r => r.row).join(',') + '"><b>' + esc(memo ? cls : g.title) + '</b><span>' + esc(g.st) + '–' + esc(g.en) + '</span>' +
+        (T.length ? '<span><em data-s="師">老師</em>' + T.map(esc).join('、') + '</span>' : '') + (A.length ? '<span><em data-s="助">助教</em>' + A.map(esc).join('、') + '</span>' : '') +
+        (isCls ? '<span class="n">' + stuN(cls, w) + ' 人</span>' : '') + (memo ? '<span>' + esc(memo) + '</span>' : '') + (g.from && g.from > D.today ? '<span class="warn">' + md(g.from) + ' 起</span>' : '') + (g.to ? '<span class="warn">到 ' + md(g.to) + '</span>' : '') + '</button>'; }).join('') + '</div>';
+  });
+  return h + '</div></div></div><div class="hint ttnote">人數是固定上這堂的學生，不含補課、調課。每一天上面的「＋」可以在那天加一堂。手機上右邊還有的話可以左右滑。</div>';
+}
 function paneWeekly(){
   const todayWd = wdOf(D.today);
+  const grid = wkMode !== 'list';
   let h = '<div class="sub"><h3>每週固定班表</h3><button class="add" type="button" data-newcls>' + ICON('plus') + '新增班別</button></div>' +
-    '<div class="hint" style="margin:10px 4px 0">每週固定誰上哪一堂，這裡改了之後每一週都跟著變。只改某一天：<button type="button" class="inl" data-t="sched">到行事曆點那一天</button></div><div class="weekgrid">';
+    '<div class="ttbar"><div class="seg mini" role="group" aria-label="切換課表或清單"><button type="button" data-wkm="grid" aria-pressed="' + grid + '">課表</button><button type="button" data-wkm="list" aria-pressed="' + !grid + '">清單</button></div>' +
+    '<span class="hint">' + (grid ? '整週的班一次看，點任何一格可以改老師、助教、時間。' : '每週固定誰上哪一堂，改了之後每一週都跟著變。') + '只改某一天：<button type="button" class="inl" data-t="sched">到行事曆點那一天</button></span></div>';
+  if (grid) return h + weeklyGrid();
+  h += '<div class="weekgrid">';
   WD.forEach(w => {
     const list = D.week.filter(x => x.v[0] === w).sort((a, b) => a.v[2].localeCompare(b.v[2]));
     h += '<div class="group"><div class="dayhead' + (w === todayWd ? ' today' : '') + '"><b>星期' + w + '</b><button class="add" type="button" data-new="week" data-wd="' + w + '">' + ICON('plus') + '新增</button></div>';
@@ -2932,6 +3009,7 @@ $('pane').addEventListener('click', e => {
   if ((b = t.closest('[data-addmk]'))) { const p = b.dataset.addmk.split('|'); addMakeupSheet(p[0], p[1]); return; }
   if ((b = t.closest('[data-off]'))) { const p = b.dataset.off.split('|'); offSheet(p[0], p[1]); return; }
   if ((b = t.closest('[data-person]'))) { personSheet(b.dataset.person); return; }
+  if ((b = t.closest('[data-wkm]'))) { wkMode = b.dataset.wkm; store.set('yx_wkm', wkMode); redraw(); return; }
   if ((b = t.closest('[data-cm]'))) { calMode = b.dataset.cm; store.set('yx_cm', calMode); if (calMode === 'week') wk = wkOf(selDay || D.today); redraw(); return; }
   if ((b = t.closest('[data-cwk]'))) { wk = dAdd(wk, 7 * Number(b.dataset.cwk)); if (wk.slice(0, 7) < D.ym) { ym = wk.slice(0, 7); say('載入中', 'info', true); load(); } else redraw(); return; }
   if ((b = t.closest('[data-goday]'))) { tab = 'sched'; selDay = b.dataset.goday; wk = wkOf(selDay); if (selDay.slice(0, 7) !== ym) { ym = selDay.slice(0, 7); load(); } draw(); window.scrollTo(0, 0); return; }
