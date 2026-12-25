@@ -56,6 +56,7 @@ h1{font-size:26px;line-height:1.2;margin:4px 0 0;font-weight:900}
 .shr.over b{color:var(--mute);font-weight:500}
 .shr span{min-width:0}
 .shr em{margin-left:0}
+.shr i.tch{font-style:normal;font-size:12px;font-weight:600;color:#0a54c2;background:#e5f0ff;border-radius:6px;padding:1px 7px;white-space:nowrap}
 .big{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .big button{height:128px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:22px;font-weight:900}
 .big svg.i{width:34px;height:34px;stroke-width:2.2}
@@ -63,6 +64,8 @@ h1{font-size:26px;line-height:1.2;margin:4px 0 0;font-weight:900}
 .out{background:var(--acc);color:var(--ink)}
 .big button:disabled{background:var(--soft);color:#b5b5b5}
 .big button .s{font-size:13px;font-weight:500;opacity:.8}
+.rounds{margin:-4px 4px 14px;font-size:13px;color:var(--mute);text-align:center}
+.rounds b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .today{display:flex;gap:8px;flex-wrap:wrap}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:6px 12px;border-radius:99px;background:var(--soft);font-variant-numeric:tabular-nums}
 .pill.late{background:var(--badbg);color:var(--bad)}
@@ -71,6 +74,7 @@ h1{font-size:26px;line-height:1.2;margin:4px 0 0;font-weight:900}
 .menu button:first-child{border-top:0}
 .menu button:active{background:var(--soft)}
 .menu .lbl{flex:1}
+.grp{margin:8px 16px -10px;font-size:13px;font-weight:600;color:var(--mute)}
 .menu .lbl small{display:block;color:var(--mute);font-size:13px}
 .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--soft)}
 .ico.y{background:var(--acc)}
@@ -93,6 +97,7 @@ h1{font-size:26px;line-height:1.2;margin:4px 0 0;font-weight:900}
 .tag.bad{background:var(--badbg);color:var(--bad)}
 .tag.ok{background:var(--okbg);color:var(--ok)}
 .tag.warn{background:var(--warnbg);color:var(--warn)}
+.tag.mv{background:#f3e8fd;color:#7b2fbf}
 .month{display:flex;align-items:center;justify-content:space-between}
 .month b{font-size:17px}
 .note{font-size:13px;color:var(--mute);line-height:1.6}
@@ -328,20 +333,23 @@ input,select,textarea{border:0;border-radius:12px;background:var(--card);box-sha
       <b id="lateTitle"></b>
       <textarea id="lateText" rows="2" maxlength="200" placeholder="例：公車誤點、前一堂課晚下課" aria-label="遲到原因"></textarea>
       <button class="primary" type="button" id="lateSend">送出原因</button>
-      <span>大象老師和 Max 會在後台看到。</span>
     </div>
     <div class="big">
       <button class="in" id="btnIn" type="button"><svg class="i"><use href="#i-in"/></svg>上班<span class="s" id="inTxt"></span></button>
       <button class="out" id="btnOut" type="button"><svg class="i"><use href="#i-out"/></svg>下班<span class="s" id="outTxt"></span></button>
     </div>
+    <div class="rounds" id="rounds" hidden></div>
     <div class="menu">
       <button type="button" id="toRoll"><span class="ico y"><svg class="i"><use href="#i-users"/></svg></span><span class="lbl">上課點名<small id="rollSub">出席、請假、缺席</small></span><svg class="i chev"><use href="#i-next"/></svg></button>
-      <button type="button" id="toHist"><span class="ico"><svg class="i"><use href="#i-chart"/></svg></span><span class="lbl">詳細<small>本月出勤、工時、薪資</small></span><svg class="i chev"><use href="#i-next"/></svg></button>
+    </div>
+    <div class="grp">個人</div>
+    <div class="menu">
+      <button type="button" id="toHist"><span class="ico"><svg class="i"><use href="#i-chart"/></svg></span><span class="lbl">我的出勤和薪資<small>本月每天的工時、薪水</small></span><svg class="i chev"><use href="#i-next"/></svg></button>
     </div>
   </section>
 
   <section id="vHist" hidden>
-    <div class="head"><button class="ghost" type="button" data-back><svg class="i"><use href="#i-back"/></svg></button><h2>詳細</h2></div>
+    <div class="head"><button class="ghost" type="button" data-back><svg class="i"><use href="#i-back"/></svg></button><h2>我的出勤和薪資</h2></div>
     <div class="month"><button class="ghost" id="mPrev" type="button" aria-label="上個月"><svg class="i"><use href="#i-back"/></svg></button><b id="hTitle"></b><button class="ghost" id="mNext" type="button" aria-label="下個月"><svg class="i"><use href="#i-next"/></svg></button></div>
     <div class="stats" id="hSum"></div>
     <div class="note" id="hNote"></div>
@@ -462,7 +470,7 @@ function schedHtml(s){
   const last = list.reduce((a, x) => x.end && mm(x.end) != null && (!a || mm(x.end) > mm(a)) ? x.end : a, '');
   const head = (list.length > 1 ? '今天有 ' + list.length + ' 班' + (last ? '，' : '') : '今天的班') + (last ? '到 <b>' + esc(last) + '</b>' : '') + (allOver ? tag : '');
   return '<div style="flex:1" class="shl"><div class="shh">' + head + '</div>' +
-    list.map(x => '<div class="shr' + (over(x) ? ' over' : '') + '"><b>' + esc(x.start) + (x.end ? '–' + esc(x.end) : '') + '</b>' + (x.note ? '<span>' + esc(x.note) + '</span>' : '') + (over(x) && !allOver ? tag : '') + '</div>').join('') + '</div>';
+    list.map(x => '<div class="shr' + (over(x) ? ' over' : '') + '"><b>' + esc(x.start) + (x.end ? '–' + esc(x.end) : '') + '</b>' + (x.note ? '<span>' + esc(x.note) + '</span>' : '') + (x.role === '老師' ? '<i class="tch">老師</i>' : '') + (over(x) && !allOver ? tag : '') + '</div>').join('') + '</div>';
 }
 function render(s){
   cur = s;
@@ -470,10 +478,21 @@ function render(s){
   $('hello').textContent = (h < 11 ? '早安，' : h < 18 ? '午安，' : '晚安，') + s.name;
   $('radiusTxt').textContent = '畫室 ' + s.radius + 'm 內';
   $('schedCard').innerHTML = ICON('cal') + schedHtml(s);
-  const ins = s.punches.filter(p => p.type === '上班'), outs = s.punches.filter(p => p.type === '下班');
-  const lastIn = ins[ins.length - 1], lastOut = outs[outs.length - 1];
-  $('inTxt').textContent = lastIn ? lastIn.time + (lastIn.late > 0 ? ' 遲到' + lastIn.late + '分' : '') : '';
-  $('outTxt').textContent = lastOut ? lastOut.time : '';
+  // 今天的打卡配成一輪一輪（上班配下一筆下班）。一天兩班、中間有空檔會打兩輪
+  const done = []; let open = null;
+  s.punches.forEach(p => { if (p.type === '上班') { if (!open) open = p; } else if (p.type === '下班' && open) { done.push({ i: open, o: p }); open = null; } });
+  const inLabel = p => p.time + (p.late > 0 ? ' 遲到' + p.late + '分' : '');
+  const lastDone = done[done.length - 1], hm = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? +m[1] * 60 + +m[2] : null; };
+  // 前一輪已經打完下班、今天後面還有沒上的班：上班鍵改寫下一班幾點，免得看起來像已經打過
+  const shs = (s.shifts && s.shifts.length ? s.shifts : (s.schedule ? [s.schedule] : [])).filter(x => x && x.start), nd = new Date(), nowM = nd.getHours() * 60 + nd.getMinutes();
+  const endM = x => hm(x.end) == null ? 1440 : hm(x.end), served = x => done.some(r => hm(r.i.time) < endM(x) && hm(r.o.time) > hm(x.start));
+  const next = !open && lastDone ? shs.filter(x => !served(x) && endM(x) > nowM).sort((a, b) => hm(a.start) - hm(b.start))[0] || null : null;
+  let earlier = done;
+  if (open) { $('inTxt').textContent = inLabel(open); $('outTxt').textContent = ''; }
+  else if (next) { $('inTxt').textContent = '下一班 ' + next.start; $('outTxt').textContent = ''; }
+  else { $('inTxt').textContent = lastDone ? inLabel(lastDone.i) : ''; $('outTxt').textContent = lastDone ? lastDone.o.time : ''; earlier = done.slice(0, -1); }
+  $('rounds').hidden = !earlier.length;
+  $('rounds').innerHTML = earlier.length ? '今天前面打過：' + earlier.map(r => '<b>' + esc(r.i.time) + '–' + esc(r.o.time) + '</b>' + (r.i.late > 0 ? '（遲到 ' + r.i.late + ' 分）' : '')).join('、') : '';
   // 新版後台：最近有遲到還沒填原因，就在首頁請本人填
   const ln = s.lateNeed || null, lc = $('lateCard');
   if (ln && lc.dataset.date !== ln.date) $('lateText').value = '';
@@ -581,13 +600,19 @@ async function loadHist(){
     $('hSum').innerHTML = '<div><b>' + hm(h.minutes) + '</b><span>工時</span></div>' +
       '<div><b>' + Number(h.pay).toLocaleString() + '</b><span>試算薪資</span></div>' +
       '<div><b>' + esc(h.lateN) + '</b><span>遲到次數</span></div>';
-    $('hNote').textContent = '工時按上下班打卡算到分鐘，乘以時薪 ' + h.rate + ' 元。' + (h.lateMin ? '本月遲到共 ' + h.lateMin + ' 分鐘，這段不算工時。' : '');
+    const v4 = h.sv >= 4 && Array.isArray(h.daily), durT = m => (m >= 60 ? Math.floor(m / 60) + ' 小時' : '') + (m % 60 ? (m >= 60 ? ' ' : '') + (m % 60) + ' 分' : '') || '0 分';
+    $('hNote').textContent = (v4 && h.payBy !== 'punch' ? '工時照班表算：只算排班時間內，上課後 ' + (h.grace || 5) + ' 分鐘內打卡照上課時間算，超過從打卡那一刻算。時薪 ' + h.rate + ' 元。'
+      : '工時按上下班打卡算到分鐘，乘以時薪 ' + h.rate + ' 元。' + (h.lateMin ? '本月遲到共 ' + h.lateMin + ' 分鐘，這段不算工時。' : '')) +
+      (v4 && h.extraMin ? '額外工時 ' + durT(h.extraMin) + ' 已經算進去。' : '') + (v4 && h.teachN ? '當老師的 ' + h.teachN + ' 堂照那個班的老師薪水算。' : '');
     // 跟後台同一套算法：當天的打卡加上已核准的補登，上班配下一筆下班
     const mins = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
     const days = {};
     h.punches.forEach(p => (days[p.date] = days[p.date] || []).push({ type: p.type, time: p.time, late: p.late }));
     h.fixes.forEach(f => { if (f.status === '核准') (days[f.date] = days[f.date] || []).push({ type: f.type, time: f.time, late: 0, fix: true }); });
     const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' }).format(new Date());
+    // 新版後台：每天計薪幾分鐘、多少錢是後台算好的（照班表或照打卡、額外工時、當老師的堂都在裡面）；只有額外工時、沒打卡的那天也要列
+    const dly = {}, exs = {};
+    if (v4) { h.daily.forEach(x => { dly[x.date] = x; days[x.date] = days[x.date] || []; }); (h.extras || []).forEach(x => { (exs[x.date] = exs[x.date] || []).push(x); }); }
     const asc = Object.keys(days).sort(); let cum = 0;
     const info = {};
     asc.forEach(d => {
@@ -596,18 +621,27 @@ async function loadHist(){
       // 每天的薪水用累計去減，加起來才會剛好等於上面的本月薪資
       const before = Math.round(cum / 60 * h.rate); cum += m;
       info[d] = { ev, m, pay: Math.round(cum / 60 * h.rate) - before, open: st !== null };
+      if (v4) { const x = dly[d] || { min: 0, extra: 0, pay: 0, teach: [] }; info[d].m = x.min + x.extra; info[d].pay = x.pay; info[d].x = x; }
     });
     const dur = m => (m >= 60 ? Math.floor(m / 60) + ' 小時' : '') + (m % 60 || m < 60 ? ' ' + (m % 60) + ' 分' : '');
     $('hList').innerHTML = asc.length ? asc.slice().reverse().map(d => {
       const x = info[d], i = x.ev.find(p => p.type === '上班'), o = [...x.ev].reverse().find(p => p.type === '下班');
       const late = i && i.late > 0, on = x.open && d === today, fixed = x.ev.some(p => p.fix);
       const why = late && h.reasons ? ((h.reasons.filter(r => r.date === d).pop() || {}).reason || '') : '';
-      const tag = late ? '<span class="tag bad">遲到 ' + esc(i.late) + ' 分</span>' : on ? '<span class="tag ok">上班中</span>' : (x.open || !i) ? '<span class="tag warn">' + (i ? '缺下班卡' : '缺上班卡') + '</span>' : '';
+      const tag = late ? '<span class="tag bad">遲到 ' + esc(i.late) + ' 分</span>' : on ? '<span class="tag ok">上班中</span>' : !x.ev.length ? '' : (x.open || !i) ? '<span class="tag warn">' + (i ? '缺下班卡' : '缺上班卡') + '</span>' : '';
+      // 新版後台多出來的說明：當老師的堂、額外工時、這天怎麼算
+      const more = [];
+      if (x.x) {
+        (x.x.teach || []).forEach(t => more.push('當老師 ' + esc(t.start) + '–' + esc(t.end) + (t.note ? ' ' + esc(t.note) : '') + (t.by === 'lesson' ? '・每堂 $' + Number(t.amt).toLocaleString() : t.by === 'hour' ? '・時薪 $' + Number(t.amt).toLocaleString() : '')));
+        (exs[d] || []).forEach(e => more.push('額外工時 ' + durT(e.min) + (e.note ? '・' + esc(e.note) : '')));
+        if (x.x.mode === 'noshift') more.push('這天沒排班，照打卡時間算');
+        else if (x.x.mode === 'shift' && !x.x.open && x.x.raw !== x.x.min) more.push('打卡共 ' + durT(x.x.raw) + '，照班表算 ' + durT(x.x.min));
+      }
       const pay = on ? '<span class="pay"><small>下班後計算</small></span>' : x.m ? '<span class="pay"><b>$' + Number(x.pay).toLocaleString() + '</b><small>' + dur(x.m).trim() + '</small></span>' : '<span class="pay"><b>$0</b><small>不計工時</small></span>';
-      return '<li><span class="d">' + esc(+d.slice(5, 7) + '/' + +d.slice(8)) + '</span><span class="t">' + esc(i ? i.time : '--:--') + ' – ' + esc(o && !x.open ? o.time : '--:--') + (fixed ? '<small>含補登</small>' : '') + (late && h.reasons ? '<small class="why">' + (why ? '原因：' + esc(why) : '遲到原因還沒填') + '</small>' : '') + '</span>' + tag + pay + '</li>';
+      return '<li><span class="d">' + esc(+d.slice(5, 7) + '/' + +d.slice(8)) + '</span><span class="t">' + (x.ev.length ? esc(i ? i.time : '--:--') + ' – ' + esc(o && !x.open ? o.time : '--:--') : '沒有打卡') + (fixed ? '<small>含補登</small>' : '') + (late && h.reasons ? '<small class="why">' + (why ? '原因：' + esc(why) : '遲到原因還沒填') + '</small>' : '') + more.map(t => '<small class="why">' + t + '</small>').join('') + '</span>' + tag + pay + '</li>';
     }).join('') : '<li><span class="mute">這個月沒有紀錄</span></li>';
     $('hFixCard').hidden = !h.fixes.length;
-    $('hFix').innerHTML = h.fixes.map(f => '<li><span class="d">' + esc(+f.date.slice(5, 7) + '/' + +f.date.slice(8)) + '</span><span class="t">' + esc(f.type + ' ' + f.time) + '</span><span class="tag ' + (f.status === '核准' ? 'ok' : f.status === '退回' ? 'bad' : 'warn') + '">' + esc(f.status) + '</span></li>').join('');
+    $('hFix').innerHTML = h.fixes.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0).map(f => '<li><span class="d">' + esc(+f.date.slice(5, 7) + '/' + +f.date.slice(8)) + '</span><span class="t">' + esc(f.type + ' ' + f.time) + '</span><span class="tag ' + (f.status === '核准' ? 'ok' : f.status === '退回' ? 'bad' : 'warn') + '">' + esc(f.status) + '</span></li>').join('');
   } catch (err) { say(err, 'err'); }
 }
 $('toHist').addEventListener('click', () => { const d = new Date(); ym = d.getFullYear() + '-' + pad2(d.getMonth() + 1); show('vHist'); loadHist(); });
@@ -728,7 +762,7 @@ function drawRoll(){
   } else {
     $('stuList').innerHTML = r.students.map((s, i) => {
       const low = s.remain <= 2;
-      return '<div class="stu"><div class="nm"><b>' + esc(s.name) + (s.makeup ? ' <span class="tag warn">補課</span>' : '') + '</b><span class="tag ' + (s.remain <= 0 ? 'bad' : low ? 'warn' : '') + '">剩 ' + esc(s.remain) + ' 堂</span></div>' +
+      return '<div class="stu"><div class="nm"><b>' + esc(s.name) + (s.makeup ? (s.mv ? ' <span class="tag mv">調課</span>' : ' <span class="tag warn">補課</span>') : '') + '</b><span class="tag ' + (s.remain <= 0 ? 'bad' : low ? 'warn' : '') + '">剩 ' + esc(s.remain) + ' 堂</span></div>' +
         '<div class="tri" data-i="' + i + '">' + [['出席','check'],['請假','moon'],['缺席','x']].map(([v, ic]) =>
           '<button type="button" data-s="' + v + '" aria-pressed="' + (marks[s.name] === v) + '">' + ICON(ic) + v + '</button>').join('') + '</div></div>';
     }).join('');
