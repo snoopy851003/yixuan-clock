@@ -1737,11 +1737,11 @@ function upcomingGaps(n){
 // 補課拉出來單獨列：已經排好的、還沒排的
 function makeupLists(){
   const now = termKey(D.today), ups = [];
-  actives().forEach(s => [now, termShift(now, 1)].forEach(tk => { const c = cache.get(stuKey(s.v[0], tk)); if (c) c.d.lessons.forEach(l => { if (l.makeup && l.date >= D.today && (l.status === '未上' || l.status === '未點名')) ups.push({ name: s.v[0], l }); }); }));
+  actives().forEach(s => [now, termShift(now, 1)].forEach(tk => { const c = cache.get(stuKey(s.v[0], tk)); if (c) c.d.lessons.forEach(l => { if (l.makeup && !l.tr && l.date >= D.today && (l.status === '未上' || l.status === '未點名')) ups.push({ name: s.v[0], l }); }); }));
   ups.sort((a, b) => byDate(a.l, b.l) || a.name.localeCompare(b.name, 'zh-Hant'));
   const pend = D.pending || [];
   return '<div class="cols" id="mkLists"><div><div class="sub"><h3>已安排的補課' + (SV() >= 4 ? '、調課' : '') + '（' + ups.length + '）</h3></div><div class="group">' + (ups.length ? ups.map(x => '<button class="row" type="button" data-nm="' + esc(x.name) + '" data-at="' + x.l.date + '|' + esc(x.l.cls) + '"><span class="main">' + esc(x.name) +
-      '<small>' + esc(x.l.cls) + (x.l.mv ? '・調課，原本 ' + md(x.l.from) : '・補 ' + md(x.l.from) + ' 的課') + '</small></span><span class="tag ' + (x.l.mv ? 'mv' : 'mk') + '">' + md(x.l.date) + '（' + wdOf(x.l.date) + '）' + esc(String(x.l.time || '').split('–')[0]) + '</span><svg class="i chev"><use href="#i-next"/></svg></button>').join('') : '<div class="row empty">目前沒有</div>') + '</div></div>' +
+      '<small>' + esc(x.l.cls) + (x.l.tr ? '・試上' : x.l.mv ? '・調課，原本 ' + md(x.l.from) : '・補 ' + md(x.l.from) + ' 的課') + '</small></span><span class="tag ' + (x.l.tr ? 'tr' : x.l.mv ? 'mv' : 'mk') + '">' + md(x.l.date) + '（' + wdOf(x.l.date) + '）' + esc(String(x.l.time || '').split('–')[0]) + '</span><svg class="i chev"><use href="#i-next"/></svg></button>').join('') : '<div class="row empty">目前沒有</div>') + '</div></div>' +
     '<div><div class="sub"><h3>請假還沒排補課（' + pend.length + '）</h3></div><div class="group">' + (pend.length ? nearSort(pend).map(p => '<button class="row" type="button" data-pend="' + pend.indexOf(p) + '"><span class="main">' + esc(p.name) +
       '<small>' + md(p.date) + '（' + wdOf(p.date) + '）' + esc(p.cls) + (p.off ? ' 停課' : ' 請假') + '・已等 ' + p.wait + ' 天' + (p.deadline ? '・期限 ' + md(p.deadline) : '') + '</small></span>' + (p.late ? '<span class="tag bad">已過期限</span>' : '<span class="add">排補課</span>') + '</button>').join('') : '<div class="row empty">都排好了</div>') + '</div></div></div>';
 }
@@ -2933,7 +2933,7 @@ function paySheet(name, b, key, onDone){
     '<label class="f"><span>應繳金額</span><input type="number" inputmode="numeric" id="payAmt" placeholder="' + b.autoAmount + '" value="' + (b.row && b.amount !== b.autoAmount && b.amount !== b.lessons * b.price ? b.amount : '') + '"></label>' +
     '<label class="f"><span>這期結束日</span><input type="date" id="payEnd" value="' + (b.end !== termEndOf(key) ? b.end : '') + '"></label>' +
     '<label class="f"><span>備註</span><input type="text" id="payNote" value="' + esc(b.note || '') + '" placeholder="例：轉帳末五碼、兄弟姊妹優惠"></label></div>' +
-    '<div class="hint">單價在「設定」改。兒童美術班預繳 $400／堂，進階、考生美術班 $500／堂。</div>';
+    '<div class="hint">單價在「設定」改。</div>';
   const bg = openSheet(name + ' 的繳費', body, async x => {
     await stuAct('pay', { name, term: key, paid, date: x.querySelector('#payDate').value, lessons: x.querySelector('#payN').value.trim(), amount: x.querySelector('#payAmt').value.trim(),
       end: x.querySelector('#payEnd').value, note: x.querySelector('#payNote').value.trim(), method: D.report === true && howTouched ? payHow : undefined });
@@ -3611,7 +3611,7 @@ function newClassSheet(wd0, pre){
     if (!wd) { say('請選星期幾', 'err'); throw 0; }
     if (!st || !en) { say('請選時間', 'err'); throw 0; }
     if (en <= st) { say('結束時間要晚於開始時間', 'err'); throw 0; }
-    if (D.classes.some(c => c.v[0] === name && c.v[1] === wd)) { say(name + ' 週' + wd + '已經有了。要改時間，到「學生 › 課程」最下面的班級時段點它', 'err'); throw 0; }
+    if (D.classes.some(c => c.v[0] === name && c.v[1] === wd)) { say(name + ' 週' + wd + '已經有了。要改時間，到「學生 › 課程」按「編輯課程」點它', 'err'); throw 0; }
     const isNew = names.indexOf(name) < 0, price = pv === '' ? null : Number(pv), team = ctl.names();
     if (isNew && price !== null && !(price >= 0 && price <= 100000)) { say('學費請填數字', 'err'); throw 0; }
     await run('adminSave', 'class', 0, [name, wd, st, en, ''], '');
