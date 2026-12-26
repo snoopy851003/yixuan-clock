@@ -441,6 +441,33 @@ let pin = store.get('yx_pin') || '';
 let deviceId = store.get('yx_dev');
 if (!deviceId) { deviceId = 'D' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); store.set('yx_dev', deviceId); }
 let entry = '', busy = false, cur = null, view = 'vLogin';
+// 在 LINE、FB、IG 的內建瀏覽器裡開，識別碼會存在那個 App 裡，之後用 Safari 開就被當成另一支手機。
+// 還沒在這裡登入過的人先擋下來，請他改用手機的瀏覽器開。
+(function(){
+  const ua = navigator.userAgent || '', line = /\bLine\//i.test(ua), inApp = line || /FBAN|FBAV|FB_IAB|Instagram|Messenger|MicroMessenger/i.test(ua);
+  // iPhone 的 Safari 還沒登入：提醒先加到主畫面再登入（主畫面圖示和 Safari 的資料分開存）
+  if (!inApp && !pin && /iPhone|iPad|iPod/i.test(ua) && !navigator.standalone && window.top === window) {
+    const t = document.createElement('div'); t.id = 'a2hsTip';
+    t.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:900;background:#fff;border-radius:14px;box-shadow:0 4px 20px rgba(0,0,0,.14);padding:12px 14px;font-size:14px;line-height:1.5;color:#1c1c1e;display:flex;gap:10px;align-items:flex-start';
+    t.innerHTML = '<span style="flex:1">第一次用：先按下方分享鍵，選「加入主畫面」，再從主畫面的圖示登入。之後都從圖示打卡。</span><button type="button" aria-label="關閉" style="font:inherit;font-size:14px;color:#007aff;background:none;border:0;padding:0 2px;white-space:nowrap">知道了</button>';
+    document.body.appendChild(t); t.querySelector('button').onclick = () => t.remove();
+    const iv = setInterval(() => { if (store.get('yx_pin') || !t.isConnected) { t.remove(); clearInterval(iv); } }, 1000);
+  }
+  if (!inApp || pin || /[?&]inapp=ok/.test(location.search)) return;
+  const url = location.origin + location.pathname, ios = /iPhone|iPad|iPod/i.test(ua), bn = ios ? 'Safari' : 'Chrome';
+  const d = document.createElement('div'); d.id = 'inAppWall';
+  d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#f2f2f7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 28px;text-align:center';
+  d.innerHTML = '<div style="font-size:22px;font-weight:700;line-height:1.3">請用 ' + bn + ' 開啟</div>' +
+    '<div style="font-size:15px;line-height:1.6;color:#636366;max-width:300px">打卡會記住這支手機。在這裡登入，之後換用 ' + bn + ' 會被當成另一支。</div>' +
+    (line ? '<a href="' + url + '?openExternalBrowser=1" style="display:block;width:100%;max-width:300px;background:#007aff;color:#fff;font-size:17px;font-weight:600;padding:14px 0;border-radius:14px;text-decoration:none">用 ' + bn + ' 開啟</a>'
+          : '<div style="font-size:15px;line-height:1.6;max-width:300px">點右上角「⋯」，選「在瀏覽器中開啟」。</div>') +
+    '<button type="button" id="inAppCopy" style="font:inherit;font-size:16px;color:#007aff;background:none;border:0;padding:10px">複製網址</button>';
+  document.body.appendChild(d);
+  d.querySelector('#inAppCopy').onclick = function(){ const b = this, ok = () => { b.textContent = '已複製，到 ' + bn + ' 貼上'; };
+    try { const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); ok(); } catch (e) {}
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok).catch(() => {}); };
+})();
+
 const ICON = n => '<svg class="i"><use href="#i-' + n + '"/></svg>';
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad2 = n => String(n).padStart(2, '0');
